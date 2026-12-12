@@ -1,0 +1,67 @@
+---
+import Icon from './Icon.astro';
+import type { Category } from '@/tools/types';
+import { categoryPath, countToolsInCategory } from '@/tools/registry';
+
+interface Props {
+  category: Category;
+}
+
+const { category } = Astro.props;
+const content = category.content.th;
+const count = countToolsInCategory(category.id);
+---
+
+<article class="category-card card">
+  <span class="category-card__icon" aria-hidden="true"><Icon name={category.icon} size={24} /></span>
+  <h3 class="category-card__title">
+    <a href={categoryPath(category)} class="category-card__link">{content.name}</a>
+  </h3>
+  <p class="category-card__count">{count > 0 ? `${count} เครื่องมือ` : 'เร็ว ๆ นี้'}</p>
+</article>
+
+<style>
+  .category-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-5);
+    transition: border-color var(--transition);
+  }
+  .category-card:hover {
+    border-color: var(--color-primary);
+  }
+  .category-card:focus-within {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .category-card__icon {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+    color: var(--color-accent);
+  }
+  .category-card__title {
+    font-size: var(--text-base);
+  }
+  .category-card__link {
+    color: var(--color-text);
+    text-decoration: none;
+  }
+  .category-card__link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .category-card__link:focus-visible {
+    outline: none;
+  }
+  .category-card__count {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+</style>

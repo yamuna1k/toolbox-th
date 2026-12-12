@@ -1,0 +1,86 @@
+---
+import ToolForm from '@/components/tool/ToolForm.astro';
+import NumberField from '@/components/tool/NumberField.astro';
+import { MAX_LENGTH, MIN_LENGTH } from './logic';
+
+const sets = [
+  { name: 'lower', label: 'ตัวพิมพ์เล็ก (a–z)' },
+  { name: 'upper', label: 'ตัวพิมพ์ใหญ่ (A–Z)' },
+  { name: 'digits', label: 'ตัวเลข (0–9)' },
+  { name: 'symbols', label: 'สัญลักษณ์ (!@#$…)' },
+];
+---
+
+<ToolForm id="password-form" submitLabel="สร้างรหัสผ่านใหม่">
+  <NumberField
+    id="password-length"
+    name="length"
+    label="ความยาว"
+    suffix="ตัวอักษร"
+    value="16"
+    integer
+    hint={`${MIN_LENGTH}–${MAX_LENGTH} ตัวอักษร`}
+    full
+  />
+  <fieldset class="sets field--full" aria-describedby="password-sets-error">
+    <legend class="field__label">ชนิดอักขระ</legend>
+    <div class="sets__grid">
+      {
+        sets.map((set) => (
+          <label class="check">
+            <input type="checkbox" name={set.name} value="1" checked />
+            {set.label}
+          </label>
+        ))
+      }
+    </div>
+    <p class="field__error" id="password-sets-error" data-error-for="sets"></p>
+  </fieldset>
+  <label class="check field--full">
+    <input type="checkbox" name="excludeAmbiguous" value="1" />
+    ไม่ใช้อักขระที่สับสนง่าย (I l 1 O 0 o)
+  </label>
+</ToolForm>
+
+<style>
+  .sets {
+    border: 0;
+    padding: 0;
+    margin: 0;
+  }
+  .sets__grid {
+    display: grid;
+    gap: var(--space-1) var(--space-4);
+    margin-top: var(--space-1);
+  }
+  @media (min-width: 40rem) {
+    .sets__grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  .check {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+    cursor: pointer;
+  }
+  .check input {
+    width: 1.25rem;
+    height: 1.25rem;
+    accent-color: var(--color-primary);
+  }
+  :global(#password-form .result__row--strong .result__value) {
+    font-family: var(--font-mono);
+    font-size: var(--text-xl);
+    letter-spacing: 0.02em;
+  }
+</style>
+
+<script>
+  import { mountToolForm } from '@/lib/tool-ui';
+  import { solve } from './logic';
+
+  const form = document.getElementById('password-form');
+  if (form instanceof HTMLFormElement) mountToolForm(form, (raw) => solve(raw), { live: true, runOnLoad: true });
+</script>

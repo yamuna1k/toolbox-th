@@ -1,0 +1,76 @@
+---
+/**
+ * ตำแหน่งโฆษณา (Header / Content / Footer)
+ *
+ * กฎ:
+ * - แสดงเฉพาะ Production + มี Publisher ID และ Slot ID ที่ถูกรูปแบบ (ไม่มีโฆษณาปลอม)
+ * - Development: ไม่แสดงอะไรเลย ยกเว้นตั้ง PUBLIC_SHOW_AD_PLACEHOLDERS=true เพื่อดู Layout
+ * - มีป้าย "โฆษณา" ชัดเจน และเว้นระยะห่างจากปุ่ม/ช่องกรอกของเครื่องมือ กันการกดโดยไม่ตั้งใจ
+ * - กันพื้นที่ min-height ไว้ล่วงหน้า ลด Layout Shift (CLS)
+ */
+import { ADS, type AdPosition } from '@/config/site';
+import { t } from '@/i18n/ui';
+
+interface Props {
+  position: AdPosition;
+}
+
+const { position } = Astro.props;
+const slotId = ADS.slots[position];
+const live = ADS.enabled && ADS.client !== null && slotId !== null;
+const placeholder = !live && ADS.showPlaceholders;
+---
+
+{
+  live && (
+    <aside class:list={['ad', `ad--${position}`]} aria-label={t('ad.label')}>
+      <span class="ad__label">{t('ad.label')}</span>
+      <ins
+        class="adsbygoogle"
+        style="display:block"
+        data-ad-client={ADS.client}
+        data-ad-slot={slotId}
+        data-ad-format="auto"
+        data-full-width-responsive="true"
+      />
+    </aside>
+  )
+}
+{
+  placeholder && (
+    <aside class:list={['ad', 'ad--placeholder', `ad--${position}`]} aria-hidden="true">
+      <span class="ad__label">
+        {t('ad.placeholder')} · {position}
+      </span>
+    </aside>
+  )
+}
+
+<style>
+  .ad {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    width: 100%;
+    max-width: var(--container);
+    margin: var(--space-8) auto;
+    padding-inline: var(--space-4);
+    min-height: 120px;
+    overflow: hidden;
+  }
+  .ad--header {
+    margin-block: var(--space-4);
+    min-height: 100px;
+  }
+  .ad__label {
+    font-size: var(--text-xs);
+    color: var(--color-text-subtle);
+    letter-spacing: 0.04em;
+  }
+  .ad--placeholder {
+    align-items: center;
+    justify-content: center;
+    border: 2px dashed var(--color-border-strong);
+    border-radius: var(--radius-md);
+  }
+</style>

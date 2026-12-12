@@ -1,0 +1,116 @@
+---
+/**
+ * ช่องค้นหาเครื่องมือ
+ * - ทำงานได้แม้ไม่มี JavaScript: ส่งฟอร์มแบบ GET ไปที่ /tools/?q=...
+ * - หน้า /tools/ ดักการส่งฟอร์มแล้วกรองผลทันที (ดู pages/tools/index.astro)
+ * - กด "/" ที่ไหนก็ได้ในหน้าเพื่อโฟกัสช่องค้นหา
+ */
+import Icon from './Icon.astro';
+import { t } from '@/i18n/ui';
+
+interface Props {
+  id: string;
+  value?: string;
+  size?: 'md' | 'lg';
+}
+
+const { id, value = '', size = 'md' } = Astro.props;
+---
+
+<form class:list={['search-box', `search-box--${size}`]} role="search" action="/tools/" method="get" data-search-form>
+  <label for={id} class="sr-only">{t('search.label')}</label>
+  <span class="search-box__icon" aria-hidden="true"><Icon name="search" size={20} /></span>
+  <input
+    id={id}
+    class="search-box__input"
+    type="search"
+    name="q"
+    value={value}
+    placeholder={t('search.placeholder')}
+    autocomplete="off"
+    spellcheck="false"
+    enterkeyhint="search"
+    maxlength="80"
+    data-search-input
+  />
+  <kbd class="search-box__kbd" title={t('search.shortcut')} aria-hidden="true">/</kbd>
+  <button type="submit" class="btn btn--primary search-box__submit">{t('search.submit')}</button>
+</form>
+
+<style>
+  .search-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    padding: var(--space-1);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    transition: border-color var(--transition);
+  }
+  .search-box:focus-within {
+    border-color: var(--color-focus);
+    outline: 3px solid color-mix(in srgb, var(--color-focus) 35%, transparent);
+  }
+  .search-box__icon {
+    display: grid;
+    place-items: center;
+    padding-inline-start: var(--space-2);
+    color: var(--color-text-subtle);
+  }
+  .search-box__input {
+    flex: 1;
+    min-width: 0;
+    min-height: 2.75rem;
+    border: 0;
+    background: transparent;
+    font-size: max(16px, var(--text-base));
+  }
+  .search-box__input:focus {
+    outline: none;
+  }
+  .search-box__input::-webkit-search-cancel-button {
+    cursor: pointer;
+  }
+  .search-box__kbd {
+    display: none;
+    padding: 0 var(--space-2);
+    border: 1px solid var(--color-border-strong);
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--color-text-subtle);
+  }
+  .search-box__submit {
+    min-height: 2.5rem;
+    padding-inline: var(--space-4);
+  }
+  .search-box--lg .search-box__input {
+    min-height: 3rem;
+  }
+  @media (min-width: 48rem) {
+    .search-box__kbd {
+      display: inline-block;
+    }
+    .search-box:focus-within .search-box__kbd {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  // กด "/" เพื่อโฟกัสช่องค้นหา (ยกเว้นกำลังพิมพ์ในช่องอื่นอยู่)
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target as HTMLElement | null;
+    if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+    const input = document.querySelector<HTMLInputElement>('[data-search-input]');
+    if (!input) return;
+    event.preventDefault();
+    input.focus();
+    input.select();
+  });
+</script>

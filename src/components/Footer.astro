@@ -1,0 +1,119 @@
+---
+import { SITE } from '@/config/site';
+import { t } from '@/i18n/ui';
+import { categories } from '@/tools/categories';
+import { categoryPath } from '@/tools/registry';
+
+const year = new Date().getFullYear();
+const years = year > SITE.since ? `${SITE.since}–${year}` : String(SITE.since);
+---
+
+<footer class="site-footer">
+  <div class="container site-footer__grid">
+    <div class="site-footer__about">
+      <a href="/" class="site-footer__brand">{SITE.name}</a>
+      <p>{t('footer.tagline')}</p>
+    </div>
+
+    <nav aria-labelledby="footer-tools">
+      <h2 id="footer-tools" class="site-footer__title">{t('footer.tools')}</h2>
+      <ul>
+        <li><a href="/tools/">{t('nav.tools')}</a></li>
+        {
+          categories.map((category) => (
+            <li>
+              <a href={categoryPath(category)}>{category.content.th.name}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <nav aria-labelledby="footer-site">
+      <h2 id="footer-site" class="site-footer__title">{t('footer.site')}</h2>
+      <ul>
+        <li><a href="/about/">{t('nav.about')}</a></li>
+        <li><a href="/contact/">{t('nav.contact')}</a></li>
+        <li><a href="/privacy/">{t('nav.privacy')}</a></li>
+        <li><a href="/terms/">{t('nav.terms')}</a></li>
+      </ul>
+    </nav>
+  </div>
+
+  <div class="container site-footer__bottom">
+    <p>{t('footer.disclaimer')}</p>
+    <p>© {years} {SITE.name}</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    margin-top: auto;
+    padding-top: var(--space-12);
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-border);
+    font-size: var(--text-sm);
+  }
+  .site-footer__grid {
+    display: grid;
+    gap: var(--space-8);
+    grid-template-columns: 1fr 1fr;
+  }
+  .site-footer__about {
+    grid-column: 1 / -1;
+    color: var(--color-text-muted);
+  }
+  @media (min-width: 48rem) {
+    .site-footer__grid {
+      grid-template-columns: 2fr 1fr 1fr;
+    }
+    .site-footer__about {
+      grid-column: auto;
+    }
+  }
+  .site-footer__brand {
+    display: inline-block;
+    margin-bottom: var(--space-2);
+    font-weight: 800;
+    font-size: var(--text-lg);
+    color: var(--color-text);
+    text-decoration: none;
+  }
+  .site-footer__title {
+    font-size: var(--text-sm);
+    margin-bottom: var(--space-3);
+  }
+  ul {
+    list-style: none;
+    padding: 0;
+  }
+  li + li {
+    margin-top: var(--space-1);
+  }
+  nav a {
+    display: inline-block;
+    padding-block: var(--space-1);
+    color: var(--color-text-muted);
+    text-decoration: none;
+  }
+  nav a:hover {
+    color: var(--color-primary);
+    text-decoration: underline;
+  }
+  .site-footer__bottom {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-top: var(--space-10);
+    padding-block: var(--space-6);
+    border-top: 1px solid var(--color-border);
+    color: var(--color-text-subtle);
+    font-size: var(--text-xs);
+  }
+  @media (min-width: 48rem) {
+    .site-footer__bottom {
+      flex-direction: row;
+      justify-content: space-between;
+    }
+  }
+</style>

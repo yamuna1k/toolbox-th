@@ -1,0 +1,60 @@
+---
+/**
+ * Shared SEO Component — ใส่ใน <head> ของทุกหน้า
+ * Title, Description, Canonical, Open Graph, Twitter Card, robots และ JSON-LD
+ */
+import { SITE } from '@/config/site';
+import { absoluteUrl, buildTitle, serializeJsonLd, type JsonLd } from '@/lib/seo';
+
+export interface SeoProps {
+  /** ชื่อหน้า (ไม่ต้องใส่ชื่อเว็บ) — ว่าง = ใช้ชื่อเว็บ */
+  title?: string;
+  description?: string;
+  /** path ของหน้า ค่าเริ่มต้นคือ URL ปัจจุบัน */
+  canonicalPath?: string;
+  /** ไม่ให้ Search Engine ทำ index (เช่นหน้า 404) */
+  noindex?: boolean;
+  ogType?: 'website' | 'article';
+  /** path หรือ URL ของภาพ Open Graph (1200×630) */
+  ogImage?: string;
+  jsonLd?: (JsonLd | null | undefined)[];
+}
+
+type Props = SeoProps;
+
+const {
+  title,
+  description = SITE.description,
+  canonicalPath = Astro.url.pathname,
+  noindex = false,
+  ogType = 'website',
+  ogImage = '/og-default.png',
+  jsonLd = [],
+} = Astro.props;
+
+const fullTitle = buildTitle(title);
+const canonical = absoluteUrl(canonicalPath);
+const image = absoluteUrl(ogImage);
+const schemas = jsonLd.filter((item): item is JsonLd => Boolean(item));
+---
+
+<title>{fullTitle}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={canonical} />
+<meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'} />
+
+<meta property="og:type" content={ogType} />
+<meta property="og:site_name" content={SITE.name} />
+<meta property="og:locale" content={SITE.ogLocale} />
+<meta property="og:title" content={fullTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+<meta property="og:image" content={image} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={fullTitle} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={image} />
+
+{schemas.length > 0 && <script type="application/ld+json" set:html={serializeJsonLd(schemas.length === 1 ? schemas[0]! : schemas)} />}

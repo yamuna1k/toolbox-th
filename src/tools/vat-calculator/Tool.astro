@@ -1,0 +1,29 @@
+---
+import ToolForm from '@/components/tool/ToolForm.astro';
+import NumberField from '@/components/tool/NumberField.astro';
+import SelectField from '@/components/tool/SelectField.astro';
+import { DEFAULT_VAT_RATE } from './logic';
+---
+
+<ToolForm id="vat-form">
+  <NumberField id="vat-amount" name="amount" label="จำนวนเงิน" suffix="บาท" placeholder="เช่น 1,000" full />
+  <SelectField
+    id="vat-mode"
+    name="mode"
+    label="จำนวนเงินนี้"
+    value="add"
+    options={[
+      { value: 'add', label: 'ยังไม่รวม VAT (บวก VAT เพิ่ม)' },
+      { value: 'extract', label: 'รวม VAT แล้ว (ถอด VAT ออก)' },
+    ]}
+  />
+  <NumberField id="vat-rate" name="rate" label="อัตรา VAT" suffix="%" value={String(DEFAULT_VAT_RATE)} />
+</ToolForm>
+
+<script>
+  import { mountToolForm } from '@/lib/tool-ui';
+  import { solve } from './logic';
+
+  const form = document.getElementById('vat-form');
+  if (form instanceof HTMLFormElement) mountToolForm(form, solve, { live: true });
+</script>

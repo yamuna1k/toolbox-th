@@ -1,0 +1,57 @@
+# ตรวจทุก Push และ Pull Request: Typecheck → Unit test → Build → ตรวจ HTML/SEO/ลิงก์
+# Cloudflare Pages รัน `npm run validate` ชุดเดียวกันก่อน Deploy เอง (ดู docs/DEPLOYMENT.md)
+# Workflow นี้จึงไม่ต้องใช้ API Token หรือ Secret ใด ๆ
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Typecheck, test และ build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: ติดตั้ง dependencies
+        run: npm ci
+
+      - name: Typecheck (astro check)
+        run: npm run check
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: ตรวจไฟล์ที่ Build (SEO, ลิงก์เสีย, Ad ID)
+        run: node scripts/validate-dist.mjs
+
+  audit:
+    name: ตรวจช่องโหว่ของ dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      # เตือนเฉพาะระดับ high ขึ้นไป (ระดับ moderate ที่ทราบอยู่แล้วบันทึกไว้ใน README)
+      - run: npm audit --audit-level=high

@@ -1,0 +1,54 @@
+---
+import Icon from './Icon.astro';
+import type { IconName } from '@/tools/types';
+
+interface Props {
+  title: string;
+  description?: string;
+  icon?: IconName;
+  /** ซ่อนไว้ก่อน (ให้ JavaScript แสดงเมื่อจำเป็น เช่นผลค้นหาว่าง) */
+  hidden?: boolean;
+  id?: string;
+}
+
+const { title, description, icon = 'search', hidden = false, id } = Astro.props;
+---
+
+<div class="empty-state" hidden={hidden} id={id} role="status">
+  <span class="empty-state__icon" aria-hidden="true"><Icon name={icon} size={28} /></span>
+  <p class="empty-state__title">{title}</p>
+  {description && <p class="empty-state__desc">{description}</p>}
+  <slot />
+</div>
+
+<style>
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-10) var(--space-4);
+    text-align: center;
+    border: 1px dashed var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    color: var(--color-text-muted);
+  }
+  .empty-state[hidden] {
+    display: none;
+  }
+  .empty-state__icon {
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: var(--radius-full);
+    background: var(--color-surface-2);
+  }
+  .empty-state__title {
+    font-weight: 700;
+    color: var(--color-text);
+  }
+  .empty-state__desc {
+    font-size: var(--text-sm);
+  }
+</style>

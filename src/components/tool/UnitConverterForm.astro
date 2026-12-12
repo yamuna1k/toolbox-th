@@ -1,0 +1,55 @@
+---
+/**
+ * ฟอร์มแปลงหน่วยมาตรฐาน: ค่า + จากหน่วย + เป็นหน่วย + ปุ่มสลับ
+ * ใช้ร่วมกันระหว่างแปลงความยาว น้ำหนัก และอุณหภูมิ
+ */
+import ToolForm from './ToolForm.astro';
+import NumberField from './NumberField.astro';
+import SelectField from './SelectField.astro';
+
+interface Props {
+  id: string;
+  units: readonly { id: string; label: string; symbol: string }[];
+  from: string;
+  to: string;
+  value?: string;
+  signed?: boolean;
+}
+
+const { id, units, from, to, value = '1', signed = false } = Astro.props;
+const options = units.map((u) => ({ value: u.id, label: `${u.label} (${u.symbol})` }));
+---
+
+<ToolForm id={id} submitLabel="แปลงหน่วย">
+  <NumberField id={`${id}-value`} name="value" label="ค่าที่ต้องการแปลง" value={value} signed={signed} full />
+  <SelectField id={`${id}-from`} name="from" label="จากหน่วย" options={options} value={from} />
+  <SelectField id={`${id}-to`} name="to" label="เป็นหน่วย" options={options} value={to} />
+  <div class="field--full swap">
+    <button type="button" class="btn btn--ghost swap__btn" data-swap={id}>⇅ สลับหน่วย</button>
+  </div>
+</ToolForm>
+
+<style>
+  .swap {
+    margin-top: calc(var(--space-2) * -1);
+  }
+  .swap__btn {
+    min-height: 2.5rem;
+    padding-inline: var(--space-3);
+    font-size: var(--text-sm);
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-swap]').forEach((button) => {
+    const form = document.getElementById(button.dataset['swap'] ?? '');
+    if (!(form instanceof HTMLFormElement)) return;
+    button.addEventListener('click', () => {
+      const from = form.elements.namedItem('from');
+      const to = form.elements.namedItem('to');
+      if (!(from instanceof HTMLSelectElement) || !(to instanceof HTMLSelectElement)) return;
+      [from.value, to.value] = [to.value, from.value];
+      form.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  });
+</script>

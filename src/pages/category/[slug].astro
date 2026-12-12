@@ -1,0 +1,207 @@
+---
+/**
+ * หน้าหมวดหมู่ — สร้างอัตโนมัติจาก src/tools/categories.ts
+ * หมวดที่ยังไม่มีเครื่องมือจะถูกตั้ง noindex และไม่อยู่ใน Sitemap (ไม่สร้างหน้าบางเบาให้ Search Engine)
+ */
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import ToolCard from '@/components/ToolCard.astro';
+import EmptyState from '@/components/EmptyState.astro';
+import Icon from '@/components/Icon.astro';
+import { t } from '@/i18n/ui';
+import { breadcrumbSchema, faqSchema, itemListSchema, type Crumb } from '@/lib/seo';
+import { categories } from '@/tools/categories';
+import { categoryPath, countToolsInCategory, getToolContent, getToolsByCategory, toolPath } from '@/tools/registry';
+import FaqList from '@/components/FaqList.astro';
+import type { Category, Tool } from '@/tools/types';
+
+export const getStaticPaths = (() =>
+  categories.map((category) => ({ params: { slug: category.slug }, props: { category } }))) satisfies GetStaticPaths;
+
+interface Props {
+  category: Category;
+}
+
+const { category } = Astro.props;
+const content = category.content.th;
+const list = getToolsByCategory(category.id);
+const path = categoryPath(category);
+const others = categories.filter((c) => c.id !== category.id);
+// แสดงคำแนะนำเฉพาะเครื่องมือที่เปิดใช้แล้ว (หมวดว่างจะไม่มีเนื้อหาส่วนนี้)
+const guide = content.guide
+  .map((item) => ({ tool: list.find((tool) => tool.slug === item.tool), when: item.when }))
+  .filter((item): item is { tool: Tool; when: string } => item.tool !== undefined);
+
+const crumbs: Crumb[] = [
+  { name: t('nav.home'), href: '/' },
+  { name: t('nav.tools'), href: '/tools/' },
+  { name: content.name },
+];
+
+const jsonLd = [
+  breadcrumbSchema(crumbs, path),
+  itemListSchema(
+    content.name,
+    list.map((tool) => ({ name: getToolContent(tool).name, path: toolPath(tool) })),
+  ),
+  // FAQ แสดงเฉพาะหมวดที่มีเครื่องมือ — Structured Data ต้องตรงกับเนื้อหาที่แสดง
+  guide.length > 0 ? faqSchema(content.faq) : null,
+];
+---
+
+<BaseLayout title={content.title} description={content.description} canonicalPath={path} jsonLd={jsonLd} noindex={list.length === 0}>
+  <div class="container category-page">
+    <Breadcrumbs items={crumbs} />
+
+    <header class="category-page__header">
+      <span class="category-page__icon" aria-hidden="true"><Icon name={category.icon} size={28} /></span>
+      <div>
+        <h1>{content.name}</h1>
+        <p class="category-page__intro">{content.intro}</p>
+        {list.length > 0 && <p class="muted category-page__count">{list.length} เครื่องมือในหมวดนี้</p>}
+      </div>
+    </header>
+
+    {
+      list.length > 0 ? (
+        <ul class="card-grid">
+          {list.map((tool) => (
+            <li>
+              <ToolCard tool={tool} headingLevel="h2" />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <EmptyState
+          title={t('empty.tools')}
+          description="เครื่องมือในหมวดนี้กำลังอยู่ระหว่างพัฒนาและทดสอบความถูกต้อง"
+          icon={category.icon}
+        >
+          <a class="btn btn--secondary" href="/tools/">
+            {t('nav.tools')}
+          </a>
+        </EmptyState>
+      )
+    }
+
+    {
+      guide.length > 0 && (
+        <div class="prose category-page__content">
+          <section aria-labelledby="which-tool">
+            <h2 id="which-tool">ควรใช้เครื่องมือไหน</h2>
+            <ul class="guide">
+              {guide.map((item) => (
+                <li>
+                  <a href={toolPath(item.tool)}>{getToolContent(item.tool).name}</a> — {item.when}
+                </li>
+              ))}
+            </ul>
+          </section>
+          <FaqList items={content.faq} />
+        </div>
+      )
+    }
+
+    <nav class="section other-cats" aria-labelledby="other-cats">
+      <h2 id="other-cats" class="other-cats__title">หมวดหมู่อื่น</h2>
+      <ul>
+        {
+          others.map((other) => (
+            <li>
+              <a href={categoryPath(other)} class="other-cats__link">
+                <Icon name={other.icon} size={18} />
+                {other.content.th.name}
+                <span class="other-cats__count">{countToolsInCategory(other.id)}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+</BaseLayout>
+
+<style>
+  .category-page {
+    padding-top: var(--space-6);
+  }
+  .category-page__header {
+    display: flex;
+    gap: var(--space-4);
+    align-items: flex-start;
+    margin-block: var(--space-4) var(--space-8);
+  }
+  .category-page__icon {
+    flex: none;
+    display: none;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+    color: var(--color-accent);
+  }
+  @media (min-width: 40rem) {
+    .category-page__icon {
+      display: grid;
+    }
+  }
+  .category-page__intro {
+    max-width: 60ch;
+    margin-top: var(--space-2);
+    font-size: var(--text-lg);
+    color: var(--color-text-muted);
+  }
+  .category-page__count {
+    margin-top: var(--space-2);
+    font-size: var(--text-sm);
+  }
+  .category-page__content {
+    margin-top: var(--space-10);
+  }
+  .guide li {
+    margin-bottom: var(--space-2);
+  }
+  .guide a {
+    font-weight: 600;
+  }
+  .other-cats__title {
+    font-size: var(--text-lg);
+    margin-bottom: var(--space-4);
+  }
+  .other-cats ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: 0;
+    list-style: none;
+  }
+  .other-cats__link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+    padding: var(--space-2) var(--space-4);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-full);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-weight: 600;
+    font-size: var(--text-sm);
+    text-decoration: none;
+  }
+  .other-cats__link:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+  }
+  .other-cats__count {
+    min-width: 1.5rem;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-full);
+    background: var(--color-surface-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    text-align: center;
+  }
+</style>

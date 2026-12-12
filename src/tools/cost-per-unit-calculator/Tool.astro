@@ -1,0 +1,19 @@
+---
+import ToolForm from '@/components/tool/ToolForm.astro';
+import NumberField from '@/components/tool/NumberField.astro';
+---
+
+<ToolForm id="cost-form">
+  <NumberField id="cost-goods" name="goods" label="ค่าสินค้าทั้งหมด" suffix="บาท" placeholder="เช่น 4,500" />
+  <NumberField id="cost-qty" name="quantity" label="จำนวนสินค้า" suffix="ชิ้น" placeholder="เช่น 100" integer />
+  <NumberField id="cost-shipping" name="shipping" label="ค่าขนส่ง (ถ้ามี)" suffix="บาท" placeholder="ไม่บังคับ" />
+  <NumberField id="cost-other" name="other" label="ค่าใช้จ่ายอื่น (ถ้ามี)" suffix="บาท" placeholder="ไม่บังคับ" hint="เช่น ค่ากล่อง ค่าแพ็ก สติกเกอร์" />
+</ToolForm>
+
+<script>
+  import { mountToolForm } from '@/lib/tool-ui';
+  import { solve } from './logic';
+
+  const form = document.getElementById('cost-form');
+  if (form instanceof HTMLFormElement) mountToolForm(form, solve, { live: true });
+</script>

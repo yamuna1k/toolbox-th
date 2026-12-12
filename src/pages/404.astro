@@ -1,0 +1,70 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Icon from '@/components/Icon.astro';
+import { t } from '@/i18n/ui';
+import { categories } from '@/tools/categories';
+import { categoryPath } from '@/tools/registry';
+---
+
+<BaseLayout
+  title="ไม่พบหน้าที่คุณต้องการ (404)"
+  description="ไม่พบหน้าที่คุณต้องการ ลองค้นหาเครื่องมือจากหน้าเครื่องมือทั้งหมด หรือเลือกจากหมวดหมู่"
+  canonicalPath="/404/"
+  noindex
+  ads={false}
+>
+  <section class="container container--narrow not-found">
+    <p class="not-found__code" aria-hidden="true">404</p>
+    <h1>ไม่พบหน้าที่คุณต้องการ</h1>
+    <p class="muted">ลิงก์อาจไม่ถูกต้อง หรือหน้านี้ถูกย้ายไปแล้ว ลองเลือกเครื่องมือจากหมวดหมู่ด้านล่าง</p>
+    <div class="not-found__actions">
+      <a class="btn btn--primary" href="/">{t('nav.home')}</a>
+      <a class="btn btn--secondary" href="/tools/">
+        {t('nav.tools')}
+        <Icon name="arrow-right" size={18} />
+      </a>
+    </div>
+    <ul class="not-found__cats">
+      {
+        categories.map((category) => (
+          <li>
+            <a href={categoryPath(category)}>{category.content.th.name}</a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</BaseLayout>
+
+<style>
+  .not-found {
+    padding-block: var(--space-16);
+    text-align: center;
+  }
+  .not-found__code {
+    font-size: 4rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--color-primary);
+    margin-bottom: var(--space-4);
+  }
+  .not-found .muted {
+    margin-top: var(--space-3);
+  }
+  .not-found__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+  .not-found__cats {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2) var(--space-4);
+    margin-top: var(--space-8);
+    padding: 0;
+    list-style: none;
+  }
+</style>

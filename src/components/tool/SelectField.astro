@@ -1,0 +1,34 @@
+---
+interface Option {
+  value: string;
+  label: string;
+}
+
+interface Props {
+  id: string;
+  name: string;
+  label: string;
+  options: readonly Option[];
+  value?: string;
+  hint?: string;
+  full?: boolean;
+}
+
+const { id, name, label, options, value, hint, full = false } = Astro.props;
+const hintId = hint ? `${id}-hint` : undefined;
+---
+
+<div class:list={['field', { 'field--full': full }]}>
+  <label class="field__label" for={id}>{label}</label>
+  <select id={id} name={name} class="select" aria-describedby={hintId}>
+    {
+      options.map((option) => (
+        <option value={option.value} selected={option.value === value}>
+          {option.label}
+        </option>
+      ))
+    }
+  </select>
+  {hint && <p class="field__hint" id={hintId}>{hint}</p>}
+  <p class="field__error" data-error-for={name}></p>
+</div>

@@ -1,0 +1,179 @@
+---
+import Icon from './Icon.astro';
+import ThemeToggle from './ThemeToggle.astro';
+import { SITE } from '@/config/site';
+import { t } from '@/i18n/ui';
+
+const links = [
+  { href: '/', label: t('nav.home') },
+  { href: '/tools/', label: t('nav.tools') },
+  { href: '/about/', label: t('nav.about') },
+  { href: '/contact/', label: t('nav.contact') },
+];
+
+const path = Astro.url.pathname;
+const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+---
+
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a href="/" class="brand" aria-label={`${SITE.name} — ${t('nav.home')}`}>
+      <span class="brand__mark" aria-hidden="true"><Icon name="grid" size={18} /></span>
+      <span class="brand__name">{SITE.name}</span>
+    </a>
+
+    <nav class="site-nav" aria-label={t('nav.main')}>
+      <button
+        type="button"
+        class="btn btn--ghost btn--icon site-nav__toggle"
+        aria-expanded="false"
+        aria-controls="site-nav-list"
+        data-nav-toggle
+      >
+        <Icon name="menu" class="site-nav__icon-open" />
+        <Icon name="close" class="site-nav__icon-close" />
+        <span class="sr-only">{t('nav.menu')}</span>
+      </button>
+      <ul id="site-nav-list" class="site-nav__list">
+        {
+          links.map((link) => (
+            <li>
+              <a href={link.href} class="site-nav__link" aria-current={isActive(link.href) ? 'page' : undefined}>
+                {link.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <a href="/tools/#tool-search" class="btn btn--ghost btn--icon header-search" aria-label={t('search.label')}>
+      <Icon name="search" />
+    </a>
+    <ThemeToggle />
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: color-mix(in srgb, var(--color-bg) 88%, transparent);
+    backdrop-filter: saturate(180%) blur(10px);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .site-header__inner {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--header-h);
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-inline-end: auto;
+    font-weight: 800;
+    font-size: var(--text-lg);
+    color: var(--color-text);
+    text-decoration: none;
+  }
+  .brand:hover {
+    color: var(--color-text);
+  }
+  .brand__mark {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--radius-sm);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+
+  .site-nav {
+    order: 2;
+  }
+  .site-nav__toggle :global(.site-nav__icon-close) {
+    display: none;
+  }
+  .site-nav__toggle[aria-expanded='true'] :global(.site-nav__icon-open) {
+    display: none;
+  }
+  .site-nav__toggle[aria-expanded='true'] :global(.site-nav__icon-close) {
+    display: block;
+  }
+  .site-nav__list {
+    display: none;
+    list-style: none;
+    padding: 0;
+  }
+  /* เมนูมือถือ: เปิดเป็นแผงด้านล่าง Header */
+  .site-nav__list[data-open] {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    inset: var(--header-h) 0 auto 0;
+    padding: var(--space-2) var(--space-4) var(--space-4);
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: var(--shadow-md);
+  }
+  .site-nav__link {
+    display: block;
+    padding: var(--space-3) var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-muted);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .site-nav__link:hover,
+  .site-nav__link[aria-current='page'] {
+    color: var(--color-text);
+    background: var(--color-surface-2);
+  }
+
+  @media (min-width: 48rem) {
+    .site-nav {
+      order: 0;
+    }
+    .site-nav__toggle {
+      display: none;
+    }
+    .site-nav__list,
+    .site-nav__list[data-open] {
+      display: flex;
+      flex-direction: row;
+      gap: var(--space-1);
+      position: static;
+      padding: 0;
+      background: none;
+      border: 0;
+      box-shadow: none;
+    }
+    .site-nav__link {
+      padding: var(--space-2) var(--space-3);
+      font-size: var(--text-sm);
+    }
+  }
+</style>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('[data-nav-toggle]');
+  const list = document.getElementById('site-nav-list');
+
+  if (toggle && list) {
+    const setOpen = (open: boolean) => {
+      toggle.setAttribute('aria-expanded', String(open));
+      list.toggleAttribute('data-open', open);
+    };
+    toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+  }
+</script>

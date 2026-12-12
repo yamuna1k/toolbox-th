@@ -1,0 +1,62 @@
+---
+/**
+ * ติดต่อเรา — ไม่มีแบบฟอร์มส่งข้อมูลไป Server (ไม่มี Backend และไม่เก็บข้อมูลผู้ใช้)
+ * ใช้อีเมลจาก PUBLIC_CONTACT_EMAIL
+ */
+import ContentLayout from '@/layouts/ContentLayout.astro';
+import { SITE } from '@/config/site';
+
+const email = SITE.contactEmail;
+---
+
+<ContentLayout
+  title="ติดต่อเรา"
+  description="ติดต่อทีมงาน ToolBox TH เพื่อแจ้งผลคำนวณที่ผิดพลาด เสนอเครื่องมือใหม่ หรือสอบถามเรื่องความเป็นส่วนตัวและเนื้อหาบนเว็บไซต์"
+  path="/contact/"
+  lead="แจ้งข้อผิดพลาด เสนอเครื่องมือใหม่ หรือสอบถามเรื่องอื่น ๆ ได้ทางอีเมล"
+>
+  {
+    email ? (
+      <div class="contact-card card">
+        <p class="contact-card__label">อีเมล</p>
+        <a class="contact-card__email" href={`mailto:${email}`}>
+          {email}
+        </a>
+        <p class="muted">เราพยายามตอบกลับภายใน 3–5 วันทำการ</p>
+      </div>
+    ) : (
+      <p class="alert alert--info">ช่องทางติดต่อทางอีเมลกำลังจะเปิดให้บริการเร็ว ๆ นี้</p>
+    )
+  }
+
+  <h2>เรื่องที่ติดต่อได้</h2>
+  <ul>
+    <li><strong>ผลคำนวณไม่ถูกต้อง</strong> — โปรดระบุชื่อเครื่องมือ ค่าที่กรอก ผลที่ได้ และผลที่คาดว่าควรได้</li>
+    <li><strong>เสนอเครื่องมือใหม่</strong> — บอกเราว่าอยากให้มีเครื่องมืออะไร และจะใช้ทำอะไร</li>
+    <li><strong>ปัญหาการใช้งาน</strong> — โปรดระบุอุปกรณ์และเบราว์เซอร์ที่ใช้ เช่น iPhone / Safari</li>
+    <li><strong>ความเป็นส่วนตัวและข้อมูลส่วนบุคคล</strong> — ดูรายละเอียดเพิ่มเติมใน <a href="/privacy/">นโยบายความเป็นส่วนตัว</a></li>
+  </ul>
+
+  <h2>ข้อควรทราบ</h2>
+  <p>
+    {SITE.name} ไม่มีบริการรับจ้างคำนวณ ให้คำปรึกษาด้านภาษี กฎหมาย หรือการลงทุน และไม่มีระบบแชตกับเจ้าหน้าที่
+    โปรดอย่าส่งข้อมูลส่วนตัวที่ไม่จำเป็น เช่น เลขบัตรประชาชนหรือข้อมูลบัญชีธนาคาร มาทางอีเมล
+  </p>
+</ContentLayout>
+
+<style>
+  .contact-card {
+    padding: var(--space-6);
+  }
+  .contact-card__label {
+    font-size: var(--text-sm);
+    color: var(--color-text-subtle);
+  }
+  .contact-card__email {
+    display: inline-block;
+    margin-block: var(--space-1) var(--space-2);
+    font-size: var(--text-xl);
+    font-weight: 700;
+    word-break: break-all;
+  }
+</style>

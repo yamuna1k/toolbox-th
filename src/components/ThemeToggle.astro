@@ -1,0 +1,56 @@
+---
+/**
+ * ปุ่มสลับ Light / Dark
+ * ค่าเริ่มต้นตาม prefers-color-scheme ของระบบ และจำค่าที่ผู้ใช้เลือกใน localStorage
+ * (สคริปต์กันหน้าจอกะพริบอยู่ใน BaseLayout <head>)
+ */
+import Icon from './Icon.astro';
+import { t } from '@/i18n/ui';
+---
+
+<button type="button" class="btn btn--ghost btn--icon theme-toggle" data-theme-toggle aria-label={t('theme.toggle')} aria-pressed="false">
+  <Icon name="moon" class="theme-toggle__moon" />
+  <Icon name="sun" class="theme-toggle__sun" />
+</button>
+
+<style>
+  /* ไอคอนอยู่ใน component ลูก จึงต้องใช้ :global ภายใต้ปุ่มนี้ */
+  .theme-toggle :global(.theme-toggle__sun) {
+    display: none;
+  }
+  :global([data-theme='dark']) .theme-toggle :global(.theme-toggle__sun) {
+    display: block;
+  }
+  :global([data-theme='dark']) .theme-toggle :global(.theme-toggle__moon) {
+    display: none;
+  }
+</style>
+
+<script>
+  const STORAGE_KEY = 'toolbox-theme';
+
+  function current(): 'light' | 'dark' {
+    return document.documentElement.dataset['theme'] === 'dark' ? 'dark' : 'light';
+  }
+
+  function apply(theme: 'light' | 'dark') {
+    document.documentElement.dataset['theme'] = theme;
+    document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(theme === 'dark'));
+    });
+  }
+
+  apply(current());
+
+  document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = current() === 'dark' ? 'light' : 'dark';
+      apply(next);
+      try {
+        localStorage.setItem(STORAGE_KEY, next);
+      } catch {
+        /* localStorage อาจถูกปิดใน Private mode — ใช้ได้เฉพาะหน้านี้ */
+      }
+    });
+  });
+</script>

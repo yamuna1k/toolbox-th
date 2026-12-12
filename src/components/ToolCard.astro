@@ -1,0 +1,91 @@
+---
+/**
+ * การ์ดเครื่องมือ — ทั้งการ์ดคลิกได้ (ลิงก์เดียว) เพื่อการใช้งานด้วยคีย์บอร์ดที่ง่าย
+ * data-search ใช้โดยระบบค้นหาฝั่ง Browser
+ */
+import Icon from './Icon.astro';
+import type { Tool } from '@/tools/types';
+import { getToolContent, toolCategory, toolPath, toolSearchText } from '@/tools/registry';
+
+interface Props {
+  tool: Tool;
+  headingLevel?: 'h2' | 'h3';
+}
+
+const { tool, headingLevel = 'h3' } = Astro.props;
+const content = getToolContent(tool);
+const category = toolCategory(tool);
+const Heading = headingLevel;
+const searchText = toolSearchText(tool);
+---
+
+<article class="tool-card card" data-tool-card data-search={searchText} data-category={tool.category}>
+  <span class="tool-card__icon" aria-hidden="true"><Icon name={tool.icon} size={22} /></span>
+  <div class="tool-card__body">
+    <Heading class="tool-card__title">
+      <a href={toolPath(tool)} class="tool-card__link">{content.name}</a>
+    </Heading>
+    <p class="tool-card__summary">{content.summary}</p>
+    <span class="badge">{category.content.th.name}</span>
+  </div>
+</article>
+
+<style>
+  .tool-card {
+    position: relative;
+    display: flex;
+    gap: var(--space-4);
+    height: 100%;
+    padding: var(--space-5);
+    transition:
+      border-color var(--transition),
+      box-shadow var(--transition);
+  }
+  .tool-card:hover {
+    border-color: var(--color-primary);
+    box-shadow: var(--shadow-md);
+  }
+  .tool-card:focus-within {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .tool-card__icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--radius-md);
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+  }
+  .tool-card__body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .tool-card__title {
+    font-size: var(--text-base);
+  }
+  .tool-card__link {
+    color: var(--color-text);
+    text-decoration: none;
+  }
+  /* ขยายพื้นที่คลิกของลิงก์ให้เต็มการ์ด */
+  .tool-card__link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .tool-card__link:focus-visible {
+    outline: none;
+  }
+  .tool-card__summary {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    line-height: 1.6;
+  }
+</style>

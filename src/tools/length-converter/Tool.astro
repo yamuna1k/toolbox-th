@@ -1,0 +1,14 @@
+---
+import UnitConverterForm from '@/components/tool/UnitConverterForm.astro';
+import { LENGTH_UNITS } from './logic';
+---
+
+<UnitConverterForm id="length-form" units={LENGTH_UNITS} from="cm" to="in" />
+
+<script>
+  import { mountToolForm } from '@/lib/tool-ui';
+  import { solve } from './logic';
+
+  const form = document.getElementById('length-form');
+  if (form instanceof HTMLFormElement) mountToolForm(form, solve, { live: true, runOnLoad: true });
+</script>

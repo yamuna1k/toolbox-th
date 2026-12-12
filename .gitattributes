@@ -1,0 +1,8 @@
+# ใช้ LF ใน Repository เสมอ (CI และ Cloudflare รันบน Linux) แม้แก้ไฟล์บน Windows
+* text=auto eol=lf
+
+# สคริปต์ PowerShell ใช้กับ Windows เท่านั้น
+*.ps1 text eol=crlf
+
+*.png binary
+*.ico binary

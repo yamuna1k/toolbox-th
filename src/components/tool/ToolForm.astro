@@ -1,0 +1,170 @@
+---
+/**
+ * ฟอร์มมาตรฐานของเครื่องมือ: ช่องกรอก (slot) + ปุ่มคำนวณ/ล้างค่า + กล่องผลลัพธ์
+ * ใช้คู่กับ mountToolForm() ใน src/lib/tool-ui.ts
+ */
+import { t } from '@/i18n/ui';
+
+interface Props {
+  id: string;
+  /** หัวข้อฟอร์ม (ใช้เมื่อหน้ามีหลายฟอร์ม) */
+  title?: string;
+  description?: string;
+  submitLabel?: string;
+  /** ซ่อนปุ่มล้างค่า (เช่น ใช้ปุ่มอื่นแทน) */
+  noReset?: boolean;
+}
+
+const { id, title, description, submitLabel = t('tool.calculate'), noReset = false } = Astro.props;
+const titleId = title ? `${id}-title` : undefined;
+---
+
+<form id={id} class="tool-form" novalidate data-tool-form aria-labelledby={titleId}>
+  {title && <h2 id={titleId} class="tool-form__title">{title}</h2>}
+  {description && <p class="tool-form__desc">{description}</p>}
+
+  <div class="tool-form__fields">
+    <slot />
+  </div>
+
+  <p class="alert alert--error" data-form-error hidden tabindex="-1"></p>
+
+  <div class="tool-form__actions">
+    <button type="submit" class="btn btn--primary">{submitLabel}</button>
+    {!noReset && <button type="reset" class="btn btn--secondary">{t('tool.reset')}</button>}
+  </div>
+
+  <div class="result" data-result-panel hidden>
+    <div class="result__head">
+      <p class="result__title">{t('tool.result')}</p>
+      <button type="button" class="btn btn--ghost result__copy" data-copy>{t('tool.copy')}</button>
+    </div>
+    <p class="result__message" data-result-message hidden></p>
+    <dl class="result__list" data-result></dl>
+  </div>
+  <p class="sr-only" role="status" aria-live="polite" data-announce></p>
+</form>
+
+<style>
+  .tool-form + :global(.tool-form) {
+    margin-top: var(--space-8);
+    padding-top: var(--space-8);
+    border-top: 1px solid var(--color-border);
+  }
+  .tool-form__title {
+    font-size: var(--text-lg);
+  }
+  .tool-form__desc {
+    margin-top: var(--space-1);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .tool-form__title + .tool-form__fields,
+  .tool-form__desc + .tool-form__fields {
+    margin-top: var(--space-4);
+  }
+  .tool-form__fields {
+    display: grid;
+    gap: var(--space-4);
+  }
+  @media (min-width: 40rem) {
+    .tool-form__fields {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .tool-form__fields :global(.field--full) {
+    grid-column: 1 / -1;
+  }
+  [data-form-error] {
+    margin-top: var(--space-4);
+  }
+  .tool-form__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-5);
+  }
+  .tool-form__actions .btn--primary {
+    flex: 1 1 10rem;
+  }
+  @media (min-width: 40rem) {
+    .tool-form__actions .btn--primary {
+      flex: 0 0 auto;
+      min-width: 10rem;
+    }
+  }
+
+  .result {
+    margin-top: var(--space-6);
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-md);
+    background: var(--color-primary-soft);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 25%, transparent);
+  }
+  .result[hidden] {
+    display: none;
+  }
+  .result__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .result__title {
+    font-weight: 700;
+    font-size: var(--text-sm);
+    color: var(--color-primary);
+  }
+  .result__copy {
+    min-height: 2.25rem;
+    padding-inline: var(--space-3);
+    font-size: var(--text-sm);
+  }
+  .result__message {
+    margin-top: var(--space-2);
+    font-weight: 600;
+  }
+  .result__message[data-tone='success'] {
+    color: var(--color-success);
+  }
+  .result__message[data-tone='danger'] {
+    color: var(--color-danger);
+  }
+  .result__list {
+    margin-top: var(--space-2);
+  }
+  .result__list :global(.result__row) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-4);
+    padding-block: var(--space-2);
+    border-bottom: 1px dashed color-mix(in srgb, var(--color-primary) 20%, transparent);
+  }
+  .result__list :global(.result__row:last-child) {
+    border-bottom: 0;
+  }
+  .result__list :global(dt) {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .result__list :global(dd) {
+    margin: 0;
+    text-align: end;
+  }
+  .result__list :global(.result__value) {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .result__list :global(.result__row--strong .result__value) {
+    font-size: var(--text-2xl);
+    color: var(--color-text);
+  }
+  .result__list :global(.result__note) {
+    display: block;
+    font-size: var(--text-xs);
+    color: var(--color-text-subtle);
+  }
+</style>

@@ -1,0 +1,274 @@
+---
+/**
+ * หน้าแรก
+ * ทุกส่วนดึงจาก Registry:
+ * - เครื่องมือแนะนำ: tool.featured (ทีมงานคัดเลือก — ระบุชัดว่าไม่ใช่สถิติ)
+ * - เครื่องมือยอดนิยม: src/tools/popular.ts (ข้อมูลจริงเท่านั้น — ว่าง = ไม่แสดง)
+ * - เพิ่มล่าสุด: tool.added
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import CategoryCard from '@/components/CategoryCard.astro';
+import ToolCard from '@/components/ToolCard.astro';
+import EmptyState from '@/components/EmptyState.astro';
+import SearchBox from '@/components/SearchBox.astro';
+import Icon from '@/components/Icon.astro';
+import { SITE } from '@/config/site';
+import { t } from '@/i18n/ui';
+import { categories } from '@/tools/categories';
+import { popular } from '@/tools/popular';
+import { categoryPath, getFeaturedTools, getPopularTools, getRecentTools, tools } from '@/tools/registry';
+
+const featured = getFeaturedTools().slice(0, 6);
+const popularTools = getPopularTools(6);
+const recent = getRecentTools(6);
+const hasTools = tools.length > 0;
+
+const highlights = [
+  { icon: 'zap', title: 'ใช้ได้ทันที', text: 'ไม่ต้องสมัครสมาชิก ไม่ต้องติดตั้งโปรแกรม' },
+  { icon: 'shield', title: 'ข้อมูลอยู่ในเครื่องคุณ', text: 'คำนวณบนเบราว์เซอร์ ไม่ส่งข้อมูลไปเซิร์ฟเวอร์' },
+  { icon: 'smartphone', title: 'ใช้ง่ายบนมือถือ', text: 'ออกแบบสำหรับจอเล็กเป็นอันดับแรก' },
+] as const;
+---
+
+<BaseLayout title={SITE.homeTitle} description={SITE.description}>
+  <section class="hero">
+    <div class="container">
+      <h1>{SITE.name}{' '}<span class="hero__sub">{SITE.tagline}</span></h1>
+      <p class="hero__lead">
+        รวมเครื่องมือคำนวณและแปลงหน่วยที่ใช้บ่อยในชีวิตประจำวันและการค้าขาย ใช้งานฟรีบนมือถือและคอมพิวเตอร์
+      </p>
+
+      <div class="hero__search">
+        <SearchBox id="home-search" size="lg" />
+      </div>
+
+      <ul class="hero__cats" aria-label={t('nav.categories')}>
+        {
+          categories.map((category) => (
+            <li>
+              <a href={categoryPath(category)}>
+                <Icon name={category.icon} size={16} />
+                {category.content.th.name}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  {
+    featured.length > 0 && (
+      <section class="section container" aria-labelledby="featured">
+        <div class="section__head">
+          <div>
+            <h2 id="featured">เครื่องมือแนะนำ</h2>
+            <p>เครื่องมือที่ทีมงานคัดเลือกว่าใช้ประโยชน์ได้กับคนส่วนใหญ่</p>
+          </div>
+          <a href="/tools/" class="section__more">
+            ดูทั้งหมด <Icon name="arrow-right" size={16} />
+          </a>
+        </div>
+        <ul class="card-grid">
+          {featured.map((tool) => (
+            <li>
+              <ToolCard tool={tool} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  <section class="section container" aria-labelledby="categories">
+    <div class="section__head">
+      <h2 id="categories">{t('nav.categories')}</h2>
+    </div>
+    <ul class="card-grid category-grid">
+      {
+        categories.map((category) => (
+          <li>
+            <CategoryCard category={category} />
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  {
+    popularTools.length > 0 && (
+      <section class="section container" aria-labelledby="popular">
+        <div class="section__head">
+          <div>
+            <h2 id="popular">เครื่องมือยอดนิยม</h2>
+            {popular.source && <p>อ้างอิงจาก{popular.source}</p>}
+          </div>
+        </div>
+        <ul class="card-grid">
+          {popularTools.map((tool) => (
+            <li>
+              <ToolCard tool={tool} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  {
+    recent.length > 0 && (
+      <section class="section container" aria-labelledby="recent">
+        <div class="section__head">
+          <h2 id="recent">เครื่องมือที่เพิ่มล่าสุด</h2>
+        </div>
+        <ul class="card-grid">
+          {recent.map((tool) => (
+            <li>
+              <ToolCard tool={tool} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  {
+    !hasTools && (
+      <section class="section container" aria-labelledby="coming-soon">
+        <h2 id="coming-soon" class="sr-only">
+          เครื่องมือ
+        </h2>
+        <EmptyState
+          title={t('empty.tools')}
+          description="เครื่องมือชุดแรกกำลังอยู่ระหว่างพัฒนาและทดสอบความถูกต้อง"
+          icon="box"
+        />
+      </section>
+    )
+  }
+
+  <section class="section container" aria-labelledby="why">
+    <h2 id="why" class="why__title">ทำไมต้อง {SITE.name}</h2>
+    <ul class="why">
+      {
+        highlights.map((item) => (
+          <li class="why__item card">
+            <span class="why__icon" aria-hidden="true">
+              <Icon name={item.icon} size={22} />
+            </span>
+            <h3>{item.title}</h3>
+            <p>{item.text}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</BaseLayout>
+
+<style>
+  .hero {
+    padding-block: var(--space-12) var(--space-10);
+    background:
+      radial-gradient(60rem 20rem at 50% -5rem, color-mix(in srgb, var(--color-primary) 14%, transparent), transparent),
+      var(--color-bg);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .hero h1 {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .hero__sub {
+    font-size: var(--text-xl);
+    font-weight: 600;
+    color: var(--color-primary);
+  }
+  .hero__lead {
+    max-width: 40rem;
+    margin-top: var(--space-4);
+    font-size: var(--text-lg);
+    color: var(--color-text-muted);
+  }
+  .hero__search {
+    max-width: 40rem;
+    margin-top: var(--space-6);
+  }
+  .hero__cats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+    padding: 0;
+    list-style: none;
+  }
+  .hero__cats a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.5rem;
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-full);
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .hero__cats a:hover {
+    color: var(--color-primary);
+    border-color: var(--color-primary);
+  }
+  .section__more {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  .category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (min-width: 64rem) {
+    .category-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .why__title {
+    margin-bottom: var(--space-6);
+  }
+  .why {
+    display: grid;
+    gap: var(--space-4);
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 48rem) {
+    .why {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  .why__item {
+    padding: var(--space-5);
+  }
+  .why__item h3 {
+    margin-top: var(--space-3);
+    font-size: var(--text-base);
+  }
+  .why__item p {
+    margin-top: var(--space-1);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .why__icon {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--radius-md);
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+  }
+</style>

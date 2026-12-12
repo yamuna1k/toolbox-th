@@ -1,0 +1,30 @@
+---
+import ToolForm from '@/components/tool/ToolForm.astro';
+import NumberField from '@/components/tool/NumberField.astro';
+---
+
+<ToolForm id="pct-of" title="X% ของ Y คือเท่าไร">
+  <NumberField id="pct-of-percent" name="percent" label="เปอร์เซ็นต์" suffix="%" placeholder="เช่น 15" />
+  <NumberField id="pct-of-value" name="value" label="ของจำนวน" placeholder="เช่น 1,250" />
+</ToolForm>
+
+<ToolForm id="pct-what" title="X เป็นกี่เปอร์เซ็นต์ของ Y">
+  <NumberField id="pct-what-part" name="part" label="จำนวน (X)" placeholder="เช่น 45" />
+  <NumberField id="pct-what-whole" name="whole" label="จากทั้งหมด (Y)" placeholder="เช่น 60" />
+</ToolForm>
+
+<ToolForm id="pct-change" title="เพิ่มขึ้นหรือลดลงกี่เปอร์เซ็นต์">
+  <NumberField id="pct-change-from" name="from" label="ค่าเดิม" placeholder="เช่น 80" signed />
+  <NumberField id="pct-change-to" name="to" label="ค่าใหม่" placeholder="เช่น 100" signed />
+</ToolForm>
+
+<script>
+  import { mountToolForm } from '@/lib/tool-ui';
+  import { solveChange, solveOf, solveWhat } from './logic';
+
+  const forms = { 'pct-of': solveOf, 'pct-what': solveWhat, 'pct-change': solveChange };
+  for (const [id, solve] of Object.entries(forms)) {
+    const form = document.getElementById(id);
+    if (form instanceof HTMLFormElement) mountToolForm(form, solve, { live: true });
+  }
+</script>

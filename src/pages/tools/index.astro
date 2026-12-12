@@ -1,0 +1,285 @@
+---
+/**
+ * หน้าเครื่องมือทั้งหมด — จัดกลุ่มตามหมวด พร้อมค้นหาและกรองหมวดฝั่ง Browser
+ * HTML มีเครื่องมือครบทุกตัว (Search Engine อ่านได้ / ใช้ได้แม้ปิด JavaScript)
+ * JavaScript แค่ซ่อน/แสดงการ์ดตามคำค้นและหมวดที่เลือก แล้วซิงก์กับ URL (?q=&category=)
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import SearchBox from '@/components/SearchBox.astro';
+import ToolCard from '@/components/ToolCard.astro';
+import EmptyState from '@/components/EmptyState.astro';
+import Icon from '@/components/Icon.astro';
+import { t } from '@/i18n/ui';
+import { breadcrumbSchema, itemListSchema, type Crumb } from '@/lib/seo';
+import { categories } from '@/tools/categories';
+import { categoryPath, getAllTools, getToolContent, getToolsByCategory, toolPath } from '@/tools/registry';
+
+const path = '/tools/';
+const all = getAllTools();
+const groups = categories
+  .map((category) => ({ category, tools: getToolsByCategory(category.id) }))
+  .filter((group) => group.tools.length > 0);
+
+const crumbs: Crumb[] = [{ name: t('nav.home'), href: '/' }, { name: t('nav.tools') }];
+const jsonLd = [
+  breadcrumbSchema(crumbs, path),
+  itemListSchema(
+    t('nav.tools'),
+    all.map((tool) => ({ name: getToolContent(tool).name, path: toolPath(tool) })),
+  ),
+];
+
+const summary =
+  all.length > 0
+    ? `เครื่องมือทั้งหมด ${all.length} รายการใน ${groups.length} หมวดหมู่ ใช้งานฟรี ไม่ต้องสมัครสมาชิก`
+    : 'เครื่องมือชุดแรกกำลังอยู่ระหว่างพัฒนาและทดสอบความถูกต้อง';
+---
+
+<BaseLayout
+  title="เครื่องมือออนไลน์ฟรีทั้งหมด เครื่องคิดเลข การเงิน แปลงหน่วย"
+  description="รวมเครื่องมือออนไลน์ฟรีทั้งหมดของ ToolBox TH ค้นหาและเลือกตามหมวด เครื่องคิดเลข การเงินสำหรับร้านค้า แปลงหน่วย และเครื่องมือประจำวัน"
+  canonicalPath={path}
+  jsonLd={jsonLd}
+>
+  <div class="container tools-page">
+    <Breadcrumbs items={crumbs} />
+
+    <header class="tools-page__header">
+      <h1>{t('nav.tools')}</h1>
+      <p class="muted">{summary}</p>
+    </header>
+
+    <div class="tools-page__controls">
+      <SearchBox id="tool-search" size="lg" />
+
+      {
+        groups.length > 1 && (
+          <div class="filters" role="group" aria-label={t('filter.label')} data-filters hidden>
+            <button type="button" class="chip" data-filter="all" aria-pressed="true">
+              {t('filter.all')}
+            </button>
+            {groups.map(({ category }) => (
+              <button type="button" class="chip" data-filter={category.id} aria-pressed="false">
+                {category.content.th.name}
+              </button>
+            ))}
+          </div>
+        )
+      }
+
+      <p class="tools-page__status muted" role="status" aria-live="polite" data-status></p>
+    </div>
+
+    {
+      groups.length === 0 ? (
+        <EmptyState
+          title={t('empty.tools')}
+          description="เครื่องมือชุดแรกกำลังอยู่ระหว่างพัฒนาและทดสอบความถูกต้อง"
+          icon="box"
+        />
+      ) : (
+        groups.map(({ category, tools }) => (
+          <section class="section tools-group" aria-labelledby={`cat-${category.id}`} data-category-section>
+            <div class="section__head">
+              <h2 id={`cat-${category.id}`} class="tools-group__title">
+                <span class="tools-group__icon" aria-hidden="true">
+                  <Icon name={category.icon} size={20} />
+                </span>
+                {category.content.th.name}
+              </h2>
+              <a href={categoryPath(category)} class="tools-group__more">
+                ดูหมวดนี้
+                <span class="sr-only"> {category.content.th.name}</span>
+              </a>
+            </div>
+            <ul class="card-grid">
+              {tools.map((tool) => (
+                <li data-tool-item>
+                  <ToolCard tool={tool} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      )
+    }
+
+    <EmptyState id="search-empty" title={t('empty.search')} description={t('empty.searchHint')} hidden>
+      <button type="button" class="btn btn--secondary" data-clear-search>{t('search.clear')}</button>
+    </EmptyState>
+  </div>
+</BaseLayout>
+
+<style>
+  .tools-page {
+    padding-top: var(--space-6);
+  }
+  .tools-page__header {
+    margin-block: var(--space-4) var(--space-6);
+  }
+  .tools-page__header .muted {
+    margin-top: var(--space-2);
+  }
+  .tools-page__controls {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    max-width: 48rem;
+  }
+  .tools-page__status:empty {
+    display: none;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .filters[hidden] {
+    display: none;
+  }
+  .chip {
+    min-height: 2.5rem;
+    padding: var(--space-1) var(--space-4);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-full);
+    background: var(--color-surface);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition:
+      background-color var(--transition),
+      color var(--transition);
+  }
+  .chip:hover {
+    color: var(--color-text);
+    background: var(--color-surface-2);
+  }
+  .chip[aria-pressed='true'] {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  .tools-group[hidden] {
+    display: none;
+  }
+  .tools-group__title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--text-xl);
+  }
+  .tools-group__icon {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+    color: var(--color-accent);
+  }
+  .tools-group__more {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  li[hidden] {
+    display: none;
+  }
+  #search-empty {
+    margin-top: var(--space-8);
+  }
+</style>
+
+<script>
+  import { matchesQuery } from '@/lib/search';
+
+  const form = document.querySelector<HTMLFormElement>('[data-search-form]');
+  const input = document.querySelector<HTMLInputElement>('[data-search-input]');
+  const filters = document.querySelector<HTMLElement>('[data-filters]');
+  const chips = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+  const items = [...document.querySelectorAll<HTMLElement>('[data-tool-item]')];
+  const sections = [...document.querySelectorAll<HTMLElement>('[data-category-section]')];
+  const status = document.querySelector<HTMLElement>('[data-status]');
+  const empty = document.getElementById('search-empty');
+  const clear = document.querySelector<HTMLButtonElement>('[data-clear-search]');
+  const validCategories = new Set(chips.map((chip) => chip.dataset['filter']));
+
+  const params = new URLSearchParams(location.search);
+  let query = (params.get('q') ?? '').slice(0, 80);
+  let category = params.get('category') ?? 'all';
+  if (!validCategories.has(category)) category = 'all';
+
+  function syncUrl() {
+    const next = new URLSearchParams();
+    if (query.trim()) next.set('q', query.trim());
+    if (category !== 'all') next.set('category', category);
+    const search = next.toString();
+    history.replaceState(null, '', `${location.pathname}${search ? `?${search}` : ''}${location.hash}`);
+  }
+
+  function apply() {
+    let visible = 0;
+    for (const item of items) {
+      const card = item.querySelector<HTMLElement>('[data-tool-card]');
+      const matchCategory = category === 'all' || card?.dataset['category'] === category;
+      const show = matchCategory && matchesQuery(card?.dataset['search'] ?? '', query);
+      item.hidden = !show;
+      if (show) visible += 1;
+    }
+    for (const section of sections) {
+      section.hidden = !section.querySelector('[data-tool-item]:not([hidden])');
+    }
+    for (const chip of chips) {
+      chip.setAttribute('aria-pressed', String(chip.dataset['filter'] === category));
+    }
+
+    const filtering = query.trim() !== '' || category !== 'all';
+    if (status) status.textContent = filtering && items.length > 0 ? `พบ ${visible} เครื่องมือ` : '';
+    if (empty) empty.hidden = !(filtering && visible === 0 && items.length > 0);
+    syncUrl();
+  }
+
+  if (input) {
+    input.value = query;
+    input.addEventListener('input', () => {
+      query = input.value.slice(0, 80);
+      apply();
+    });
+  }
+
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    // บนมือถือ: ปิดคีย์บอร์ดหลังกดค้นหา แล้วเลื่อนไปดูผล
+    input?.blur();
+  });
+
+  if (filters) filters.hidden = false;
+  for (const chip of chips) {
+    chip.addEventListener('click', () => {
+      category = chip.dataset['filter'] ?? 'all';
+      apply();
+    });
+  }
+
+  clear?.addEventListener('click', () => {
+    query = '';
+    category = 'all';
+    if (input) {
+      input.value = '';
+      input.focus();
+    }
+    apply();
+  });
+
+  function focusFromHash() {
+    if (location.hash === '#tool-search' && input) {
+      input.focus();
+    }
+  }
+  window.addEventListener('hashchange', focusFromHash);
+  focusFromHash();
+
+  apply();
+</script>

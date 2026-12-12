@@ -1,0 +1,14 @@
+---
+import UnitConverterForm from '@/components/tool/UnitConverterForm.astro';
+import { TEMPERATURE_UNITS } from './logic';
+---
+
+<UnitConverterForm id="temperature-form" units={TEMPERATURE_UNITS} from="c" to="f" value="37" signed />
+
+<script>
+  import { mountToolForm } from '@/lib/tool-ui';
+  import { solve } from './logic';
+
+  const form = document.getElementById('temperature-form');
+  if (form instanceof HTMLFormElement) mountToolForm(form, solve, { live: true, runOnLoad: true });
+</script>

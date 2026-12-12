@@ -1,0 +1,185 @@
+---
+/**
+ * Tool Template — ทุกหน้าเครื่องมือใช้ Layout นี้
+ * รับ Tool จาก Registry แล้วสร้าง SEO, Breadcrumbs, วิธีใช้, สูตร, ตัวอย่าง, FAQ,
+ * เครื่องมือที่เกี่ยวข้อง และ Structured Data ให้อัตโนมัติ
+ * UI ของเครื่องมือแต่ละตัวส่งเข้ามาทาง <slot />
+ */
+import BaseLayout from './BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import AdSlot from '@/components/AdSlot.astro';
+import ToolCard from '@/components/ToolCard.astro';
+import Icon from '@/components/Icon.astro';
+import FaqList from '@/components/FaqList.astro';
+import { t } from '@/i18n/ui';
+import { breadcrumbSchema, faqSchema, webApplicationSchema, type Crumb } from '@/lib/seo';
+import { categoryPath, getRelatedTools, getToolContent, toolCategory, toolPath } from '@/tools/registry';
+import type { Tool } from '@/tools/types';
+
+interface Props {
+  tool: Tool;
+}
+
+const { tool } = Astro.props;
+const content = getToolContent(tool);
+const category = toolCategory(tool);
+const related = getRelatedTools(tool);
+const path = toolPath(tool);
+/** สร้างด้วย scripts/generate-og-images.ps1 — registry.test.ts ตรวจว่ามีครบทุกเครื่องมือ */
+const ogImage = `/og/${tool.slug}.png`;
+
+const crumbs: Crumb[] = [
+  { name: t('nav.home'), href: '/' },
+  { name: category.content.th.name, href: categoryPath(category) },
+  { name: content.name },
+];
+
+const jsonLd = [
+  webApplicationSchema({
+    name: content.name,
+    description: content.description,
+    path,
+    category: tool.category === 'finance' ? 'FinanceApplication' : 'UtilitiesApplication',
+    datePublished: tool.added,
+    dateModified: tool.updated,
+    image: ogImage,
+  }),
+  breadcrumbSchema(crumbs, path),
+  faqSchema(content.faq),
+];
+
+const updated = new Date(`${tool.updated}T00:00:00Z`);
+const updatedText = updated.toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+---
+
+<BaseLayout title={content.title} description={content.description} canonicalPath={path} jsonLd={jsonLd} ogImage={ogImage}>
+  <div class="container tool-page">
+    <Breadcrumbs items={crumbs} />
+
+    <header class="tool-page__header">
+      <h1>{content.name}</h1>
+      <p class="tool-page__lead">{content.summary}</p>
+      <p class="tool-page__privacy"><Icon name="shield" size={16} /> {t('tool.privacyNote')}</p>
+    </header>
+
+    <section class="tool-page__app card" aria-label={content.name}>
+      <slot />
+    </section>
+
+    <AdSlot position="content" />
+
+    <div class="tool-page__content prose">
+      <section aria-labelledby="about-tool">
+        <h2 id="about-tool">{content.name} คืออะไร</h2>
+        {content.intro.map((p) => <p>{p}</p>)}
+      </section>
+
+      <section aria-labelledby="how-to">
+        <h2 id="how-to">{t('tool.howTo')}</h2>
+        <ol>{content.howTo.map((step) => <li>{step}</li>)}</ol>
+      </section>
+
+      {
+        content.formula && content.formula.length > 0 && (
+          <section aria-labelledby="formula">
+            <h2 id="formula">สูตรที่ใช้คำนวณ</h2>
+            <ul>
+              {content.formula.map((line) => (
+                <li>
+                  <code>{line}</code>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+
+      <section aria-labelledby="examples">
+        <h2 id="examples">{t('tool.examples')}</h2>
+        {
+          content.examples.map((ex) => (
+            <div class="example">
+              <h3>{ex.scenario}</h3>
+              <p>
+                <strong>กรอก:</strong> {ex.input}
+              </p>
+              <p>
+                <strong>ผลลัพธ์:</strong> {ex.result}
+              </p>
+            </div>
+          ))
+        }
+      </section>
+
+      <FaqList items={content.faq} />
+
+      <p class="tool-page__updated muted">
+        อัปเดตล่าสุด: <time datetime={tool.updated}>{updatedText}</time>
+      </p>
+    </div>
+
+    {
+      related.length > 0 && (
+        <section class="section" aria-labelledby="related">
+          <div class="section__head">
+            <h2 id="related">{t('tool.related')}</h2>
+          </div>
+          <ul class="card-grid">
+            {related.map((item) => (
+              <li>
+                <ToolCard tool={item} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </div>
+</BaseLayout>
+
+<style>
+  .tool-page {
+    padding-top: var(--space-6);
+  }
+  .tool-page__header {
+    margin-block: var(--space-4) var(--space-6);
+  }
+  .tool-page__lead {
+    margin-top: var(--space-2);
+    font-size: var(--text-lg);
+    color: var(--color-text-muted);
+  }
+  .tool-page__privacy {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+    font-size: var(--text-sm);
+    color: var(--color-success);
+  }
+  .tool-page__app {
+    padding: var(--space-5);
+  }
+  @media (min-width: 40rem) {
+    .tool-page__app {
+      padding: var(--space-8);
+    }
+  }
+  .tool-page__content {
+    margin-top: var(--space-10);
+  }
+  .example {
+    padding: var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+  .example h3 {
+    margin-top: 0;
+    margin-bottom: var(--space-2);
+    font-size: var(--text-base);
+  }
+  .tool-page__updated {
+    font-size: var(--text-sm);
+  }
+</style>

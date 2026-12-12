@@ -1,0 +1,50 @@
+---
+import ToolForm from '@/components/tool/ToolForm.astro';
+---
+
+<ToolForm id="date-form" submitLabel="นับจำนวนวัน">
+  <div class="field">
+    <label class="field__label" for="date-start">วันเริ่มต้น</label>
+    <input class="input" type="date" id="date-start" name="start" min="1900-01-01" max="2200-12-31" aria-describedby="date-start-error" />
+    <p class="field__error" id="date-start-error" data-error-for="start"></p>
+  </div>
+  <div class="field">
+    <label class="field__label" for="date-end">วันสิ้นสุด</label>
+    <input class="input" type="date" id="date-end" name="end" min="1900-01-01" max="2200-12-31" aria-describedby="date-end-error" />
+    <p class="field__error" id="date-end-error" data-error-for="end"></p>
+  </div>
+  <label class="check field--full">
+    <input type="checkbox" name="includeEnd" value="1" />
+    นับรวมวันสุดท้าย
+  </label>
+</ToolForm>
+
+<style>
+  .check {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+    cursor: pointer;
+  }
+  .check input {
+    width: 1.25rem;
+    height: 1.25rem;
+    accent-color: var(--color-primary);
+  }
+</style>
+
+<script>
+  import { mountToolForm } from '@/lib/tool-ui';
+  import { solve } from './logic';
+
+  const form = document.getElementById('date-form');
+  const start = document.getElementById('date-start');
+  if (start instanceof HTMLInputElement) {
+    // ค่าเริ่มต้น = วันนี้ (ตามเวลาเครื่องผู้ใช้) และคงไว้เมื่อกดล้างค่า
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    start.defaultValue = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  }
+  if (form instanceof HTMLFormElement) mountToolForm(form, solve, { live: true });
+</script>

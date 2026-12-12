@@ -1,0 +1,225 @@
+---
+/**
+ * เครื่องคิดเลข — UI แบบแป้นกด (ไม่ใช้ ToolForm เพราะรูปแบบต่างจากฟอร์มทั่วไป)
+ */
+const keys: { label: string; value: string; kind?: 'op' | 'fn' | 'eq'; aria?: string }[] = [
+  { label: 'C', value: 'clear', kind: 'fn', aria: 'ล้างทั้งหมด' },
+  { label: '⌫', value: 'back', kind: 'fn', aria: 'ลบทีละตัว' },
+  { label: '(', value: '(', kind: 'fn', aria: 'วงเล็บเปิด' },
+  { label: ')', value: ')', kind: 'fn', aria: 'วงเล็บปิด' },
+  { label: '7', value: '7' },
+  { label: '8', value: '8' },
+  { label: '9', value: '9' },
+  { label: '÷', value: '÷', kind: 'op', aria: 'หาร' },
+  { label: '4', value: '4' },
+  { label: '5', value: '5' },
+  { label: '6', value: '6' },
+  { label: '×', value: '×', kind: 'op', aria: 'คูณ' },
+  { label: '1', value: '1' },
+  { label: '2', value: '2' },
+  { label: '3', value: '3' },
+  { label: '−', value: '−', kind: 'op', aria: 'ลบ' },
+  { label: '%', value: '%', kind: 'op', aria: 'เปอร์เซ็นต์' },
+  { label: '0', value: '0' },
+  { label: '.', value: '.', aria: 'จุดทศนิยม' },
+  { label: '+', value: '+', kind: 'op', aria: 'บวก' },
+];
+---
+
+<form class="calc" id="calculator-form" novalidate autocomplete="off">
+  <div class="calc__screen">
+    <p class="calc__history" data-history aria-hidden="true">&nbsp;</p>
+    <label for="calc-input" class="sr-only">นิพจน์ที่ต้องการคำนวณ</label>
+    <input
+      id="calc-input"
+      name="expression"
+      class="calc__input"
+      type="text"
+      inputmode="none"
+      spellcheck="false"
+      maxlength="200"
+      placeholder="0"
+      aria-describedby="calc-error"
+    />
+    <p class="calc__error" id="calc-error" role="alert" data-error></p>
+  </div>
+
+  <div class="calc__keys">
+    {
+      keys.map((key) => (
+        <button
+          type="button"
+          class:list={['calc__key', key.kind && `calc__key--${key.kind}`]}
+          data-key={key.value}
+          aria-label={key.aria}
+        >
+          {key.label}
+        </button>
+      ))
+    }
+    <button type="submit" class="calc__key calc__key--eq" aria-label="เท่ากับ">=</button>
+  </div>
+  <p class="sr-only" role="status" aria-live="polite" data-announce></p>
+</form>
+
+<style>
+  .calc {
+    max-width: 24rem;
+    margin-inline: auto;
+  }
+  .calc__screen {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-2);
+    text-align: end;
+  }
+  .calc__screen:focus-within {
+    border-color: var(--color-focus);
+  }
+  .calc__history {
+    min-height: 1.5rem;
+    font-size: var(--text-sm);
+    color: var(--color-text-subtle);
+    overflow-wrap: anywhere;
+  }
+  .calc__input {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    text-align: end;
+    font-size: 2rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .calc__input:focus {
+    outline: none;
+  }
+  .calc__error {
+    min-height: 1.25rem;
+    font-size: var(--text-sm);
+    color: var(--color-danger);
+  }
+  .calc__keys {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+  }
+  .calc__key {
+    min-height: 3.25rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    font-size: var(--text-xl);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--transition);
+  }
+  .calc__key:hover {
+    background: var(--color-surface-2);
+  }
+  .calc__key:active {
+    transform: translateY(1px);
+  }
+  .calc__key--op {
+    color: var(--color-primary);
+    background: var(--color-primary-soft);
+  }
+  .calc__key--fn {
+    color: var(--color-text-muted);
+  }
+  .calc__key--eq {
+    grid-column: 1 / -1;
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  .calc__key--eq:hover {
+    background: var(--color-primary-hover);
+  }
+</style>
+
+<script>
+  import { evaluate, formatResult, normalizeExpression, toInputValue } from './logic';
+
+  const form = document.getElementById('calculator-form') as HTMLFormElement | null;
+  const input = document.getElementById('calc-input') as HTMLInputElement | null;
+  const history = form?.querySelector<HTMLElement>('[data-history]');
+  const error = form?.querySelector<HTMLElement>('[data-error]');
+  const announce = form?.querySelector<HTMLElement>('[data-announce]');
+
+  if (form && input && history && error && announce) {
+    let justEvaluated = false;
+
+    const setError = (text: string) => {
+      error.textContent = text;
+      input.setAttribute('aria-invalid', text ? 'true' : 'false');
+    };
+
+    const clearAll = () => {
+      input.value = '';
+      history.textContent = ' ';
+      setError('');
+      justEvaluated = false;
+    };
+
+    const insert = (text: string) => {
+      // พิมพ์ตัวเลขต่อจากผลลัพธ์ = เริ่มนิพจน์ใหม่, พิมพ์เครื่องหมาย = คำนวณต่อจากผลลัพธ์
+      if (justEvaluated && /^[\d.(]$/.test(text)) input.value = '';
+      justEvaluated = false;
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? input.value.length;
+      input.setRangeText(text, start, end, 'end');
+      setError('');
+    };
+
+    const backspace = () => {
+      justEvaluated = false;
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? input.value.length;
+      if (start !== end) input.setRangeText('', start, end, 'end');
+      else if (start > 0) input.setRangeText('', start - 1, start, 'end');
+      setError('');
+    };
+
+    const calculate = () => {
+      const expression = input.value;
+      const result = evaluate(expression);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setError('');
+      history.textContent = `${normalizeExpression(expression).replace(/\*/g, '×').replace(/\//g, '÷')} =`;
+      input.value = toInputValue(result.value);
+      announce.textContent = `ผลลัพธ์ ${formatResult(result.value)}`;
+      justEvaluated = true;
+    };
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      calculate();
+    });
+
+    form.addEventListener('click', (event) => {
+      const key = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-key]')?.dataset['key'];
+      if (!key) return;
+      if (key === 'clear') clearAll();
+      else if (key === 'back') backspace();
+      else insert(key);
+    });
+
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        clearAll();
+      }
+    });
+
+    input.addEventListener('input', () => {
+      justEvaluated = false;
+      setError('');
+    });
+  }
+</script>

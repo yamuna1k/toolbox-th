@@ -1,0 +1,46 @@
+---
+/**
+ * รายการคำถามที่พบบ่อยแบบเปิด/ปิดได้ (<details>) — ใช้คู่กับ faqSchema() ใน JSON-LD
+ * ข้อความต้องตรงกับ Structured Data (validate-dist ตรวจให้)
+ */
+import { t } from '@/i18n/ui';
+import type { ToolFaq } from '@/tools/types';
+
+interface Props {
+  items: readonly ToolFaq[];
+  id?: string;
+  title?: string;
+}
+
+const { items, id = 'faq', title = t('tool.faq') } = Astro.props;
+---
+
+{
+  items.length > 0 && (
+    <section aria-labelledby={id}>
+      <h2 id={id}>{title}</h2>
+      {items.map((item) => (
+        <details class="faq">
+          <summary>{item.question}</summary>
+          <p>{item.answer}</p>
+        </details>
+      ))}
+    </section>
+  )
+}
+
+<style>
+  .faq {
+    border-bottom: 1px solid var(--color-border);
+    padding-block: var(--space-3);
+  }
+  .faq summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding-block: var(--space-1);
+  }
+  .faq p {
+    margin-top: var(--space-2);
+    color: var(--color-text-muted);
+  }
+</style>

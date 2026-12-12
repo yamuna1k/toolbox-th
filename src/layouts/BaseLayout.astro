@@ -1,0 +1,126 @@
+---
+/**
+ * Shared Layout — โครงหน้าเว็บที่ทุกหน้าใช้ร่วมกัน
+ */
+import '@/styles/global.css';
+import Seo, { type SeoProps } from '@/components/Seo.astro';
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import AdSlot from '@/components/AdSlot.astro';
+import { ADS, ANALYTICS, SITE } from '@/config/site';
+import { t } from '@/i18n/ui';
+import { websiteSchema } from '@/lib/seo';
+
+interface Props extends SeoProps {
+  /** แสดงตำแหน่งโฆษณาใต้ Header และก่อน Footer (ค่าเริ่มต้น true) */
+  ads?: boolean;
+}
+
+const { ads = true, jsonLd = [], ...seo } = Astro.props;
+const isHome = Astro.url.pathname === '/';
+const schemas = isHome ? [websiteSchema(), ...jsonLd] : jsonLd;
+const adsActive = ads && ADS.enabled;
+---
+
+<!doctype html>
+<html lang={SITE.defaultLocale} data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)" />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="sitemap" href="/sitemap.xml" />
+
+    {/* ตั้งธีมก่อนแสดงผล กันหน้าจอกะพริบ (FOUC) */}
+    <script is:inline>
+      (function () {
+        var theme = 'light';
+        try {
+          var saved = localStorage.getItem('toolbox-theme');
+          if (saved === 'light' || saved === 'dark') theme = saved;
+          else if (window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark';
+        } catch (e) {}
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+
+    <Seo {...seo} jsonLd={schemas} />
+
+    {
+      adsActive && (
+        <script
+          is:inline
+          async
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADS.client}`}
+          crossorigin="anonymous"
+        />
+      )
+    }
+
+    {
+      ANALYTICS.gaId && (
+        <>
+          <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${ANALYTICS.gaId}`} />
+          <script is:inline define:vars={{ gaId: ANALYTICS.gaId }}>
+            window.dataLayer = window.dataLayer || [];
+            function gtag() {
+              window.dataLayer.push(arguments);
+            }
+            gtag('js', new Date());
+            gtag('config', gaId);
+          </script>
+        </>
+      )
+    }
+
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{t('nav.skip')}</a>
+    <Header />
+    {ads && <AdSlot position="header" />}
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    {ads && <AdSlot position="footer" />}
+    <Footer />
+
+    {
+      adsActive && (
+        <script is:inline>
+          document.querySelectorAll('ins.adsbygoogle').forEach(function () {
+            (window.adsbygoogle = window.adsbygoogle || []).push({});
+          });
+        </script>
+      )
+    }
+  </body>
+</html>
+
+<style>
+  .skip-link {
+    position: absolute;
+    left: var(--space-4);
+    top: -100px;
+    z-index: 100;
+    padding: var(--space-2) var(--space-4);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+  }
+  .skip-link:focus {
+    top: var(--space-2);
+    color: var(--color-on-primary);
+  }
+  main {
+    flex: 1;
+  }
+  main:focus {
+    outline: none;
+  }
+</style>

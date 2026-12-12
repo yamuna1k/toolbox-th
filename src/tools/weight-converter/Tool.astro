@@ -1,0 +1,14 @@
+---
+import UnitConverterForm from '@/components/tool/UnitConverterForm.astro';
+import { WEIGHT_UNITS } from './logic';
+---
+
+<UnitConverterForm id="weight-form" units={WEIGHT_UNITS} from="kg" to="lb" />
+
+<script>
+  import { mountToolForm } from '@/lib/tool-ui';
+  import { solve } from './logic';
+
+  const form = document.getElementById('weight-form');
+  if (form instanceof HTMLFormElement) mountToolForm(form, solve, { live: true, runOnLoad: true });
+</script>

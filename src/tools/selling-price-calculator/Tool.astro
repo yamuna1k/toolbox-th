@@ -1,0 +1,37 @@
+---
+import ToolForm from '@/components/tool/ToolForm.astro';
+import NumberField from '@/components/tool/NumberField.astro';
+import SelectField from '@/components/tool/SelectField.astro';
+---
+
+<ToolForm id="price-form">
+  <NumberField id="price-cost" name="cost" label="ต้นทุนต่อชิ้น" suffix="บาท" placeholder="เช่น 50" full />
+  <SelectField
+    id="price-mode"
+    name="mode"
+    label="วิธีคิดกำไร"
+    value="margin"
+    options={[
+      { value: 'margin', label: 'Margin (% ของราคาขาย)' },
+      { value: 'markup', label: 'Markup (% ของต้นทุน)' },
+    ]}
+  />
+  <NumberField id="price-target" name="target" label="กำไรที่ต้องการ" suffix="%" placeholder="เช่น 30" />
+  <NumberField
+    id="price-fee"
+    name="fee"
+    label="ค่าธรรมเนียมแพลตฟอร์ม (ถ้ามี)"
+    suffix="%"
+    placeholder="ไม่บังคับ"
+    hint="% ที่ถูกหักจากราคาขาย"
+    full
+  />
+</ToolForm>
+
+<script>
+  import { mountToolForm } from '@/lib/tool-ui';
+  import { solve } from './logic';
+
+  const form = document.getElementById('price-form');
+  if (form instanceof HTMLFormElement) mountToolForm(form, solve, { live: true });
+</script>

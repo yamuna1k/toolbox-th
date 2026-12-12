@@ -1,0 +1,28 @@
+---
+/**
+ * หน้าเครื่องมือ — สร้างอัตโนมัติจาก Registry
+ * UI มาจาก src/tools/<slug>/Tool.astro (ถ้าไม่มีไฟล์ Build จะล้มเหลวพร้อมข้อความชัดเจน)
+ */
+import type { GetStaticPaths } from 'astro';
+import ToolLayout from '@/layouts/ToolLayout.astro';
+import { tools } from '@/tools/registry';
+import type { Tool } from '@/tools/types';
+
+export const getStaticPaths = (() => tools.map((tool) => ({ params: { slug: tool.slug }, props: { tool } }))) satisfies GetStaticPaths;
+
+interface Props {
+  tool: Tool;
+}
+
+const { tool } = Astro.props;
+const components = import.meta.glob<{ default: (props: Record<string, never>) => unknown }>('../../tools/*/Tool.astro', {
+  eager: true,
+});
+const mod = components[`../../tools/${tool.slug}/Tool.astro`];
+if (!mod) throw new Error(`ไม่พบ src/tools/${tool.slug}/Tool.astro`);
+const ToolUI = mod.default;
+---
+
+<ToolLayout tool={tool}>
+  <ToolUI />
+</ToolLayout>

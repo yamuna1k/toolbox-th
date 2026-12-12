@@ -1,0 +1,18 @@
+---
+import ToolForm from '@/components/tool/ToolForm.astro';
+import NumberField from '@/components/tool/NumberField.astro';
+---
+
+<ToolForm id="discount-form">
+  <NumberField id="discount-price" name="price" label="ราคาเดิม" suffix="บาท" placeholder="เช่น 1,250" full />
+  <NumberField id="discount-percent" name="discount" label="ส่วนลด" suffix="%" placeholder="เช่น 15" />
+  <NumberField id="discount-extra" name="extra" label="ส่วนลดเพิ่ม (ถ้ามี)" suffix="%" placeholder="ไม่บังคับ" hint="ลดซ้อนจากราคาที่ลดแล้ว" />
+</ToolForm>
+
+<script>
+  import { mountToolForm } from '@/lib/tool-ui';
+  import { solve } from './logic';
+
+  const form = document.getElementById('discount-form');
+  if (form instanceof HTMLFormElement) mountToolForm(form, solve, { live: true });
+</script>

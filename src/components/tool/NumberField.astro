@@ -1,0 +1,74 @@
+---
+/**
+ * ช่องกรอกตัวเลข
+ * ใช้ type="text" + inputmode="decimal" (ไม่ใช่ type="number") เพื่อรับ "1,250" และเลขไทย
+ * แล้วตรวจด้วย lib/validation.ts — Error แสดงใน [data-error-for]
+ */
+interface Props {
+  id: string;
+  name: string;
+  label: string;
+  value?: string;
+  placeholder?: string;
+  hint?: string;
+  /** หน่วยท้ายช่อง เช่น "บาท", "%" */
+  suffix?: string;
+  /** รับค่าติดลบ → แสดงปุ่ม ± */
+  signed?: boolean;
+  full?: boolean;
+  integer?: boolean;
+}
+
+const { id, name, label, value, placeholder, hint, suffix, signed = false, full = false, integer = false } = Astro.props;
+const hintId = hint ? `${id}-hint` : undefined;
+const errorId = `${id}-error`;
+---
+
+<div class:list={['field', { 'field--full': full }]}>
+  <label class="field__label" for={id}>{label}</label>
+  <div class="input-group">
+    {
+      signed && (
+        <button type="button" class="input-group__negate" data-negate={id} aria-label={`สลับค่าบวก/ลบของ${label}`}>
+          ±
+        </button>
+      )
+    }
+    <input
+      id={id}
+      name={name}
+      class="input"
+      type="text"
+      inputmode={integer ? 'numeric' : 'decimal'}
+      autocomplete="off"
+      value={value}
+      placeholder={placeholder}
+      aria-describedby={[hintId, errorId].filter(Boolean).join(' ')}
+      maxlength="30"
+    />
+    {suffix && <span class="input-group__addon">{suffix}</span>}
+  </div>
+  {hint && <p class="field__hint" id={hintId}>{hint}</p>}
+  <p class="field__error" id={errorId} data-error-for={name}></p>
+</div>
+
+<style>
+  .input-group:not(:has(.input-group__addon)) .input {
+    border-radius: var(--radius-sm);
+  }
+  .input-group__negate {
+    flex: none;
+    width: 2.75rem;
+    border: 1px solid var(--color-border-strong);
+    border-inline-end: 0;
+    border-start-start-radius: var(--radius-sm);
+    border-end-start-radius: var(--radius-sm);
+    background: var(--color-surface-2);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .input-group__negate + .input {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+</style>

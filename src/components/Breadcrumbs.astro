@@ -1,0 +1,66 @@
+---
+/**
+ * Breadcrumbs — แสดงเส้นทางนำทาง (Structured Data ใส่แยกผ่าน breadcrumbSchema ใน Layout)
+ */
+import Icon from './Icon.astro';
+import { t } from '@/i18n/ui';
+import type { Crumb } from '@/lib/seo';
+
+interface Props {
+  items: Crumb[];
+}
+
+const { items } = Astro.props;
+---
+
+<nav aria-label={t('breadcrumb.label')} class="breadcrumbs">
+  <ol>
+    {
+      items.map((item, index) => {
+        const isLast = index === items.length - 1;
+        return (
+          <li>
+            {isLast || !item.href ? (
+              <span aria-current={isLast ? 'page' : undefined}>{item.name}</span>
+            ) : (
+              <a href={item.href}>{item.name}</a>
+            )}
+            {!isLast && <Icon name="chevron-right" size={14} class="breadcrumbs__sep" />}
+          </li>
+        );
+      })
+    }
+  </ol>
+</nav>
+
+<style>
+  .breadcrumbs {
+    font-size: var(--text-sm);
+    color: var(--color-text-subtle);
+  }
+  ol {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    list-style: none;
+    padding: 0;
+  }
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  a {
+    color: var(--color-text-muted);
+    text-decoration: none;
+  }
+  a:hover {
+    color: var(--color-primary);
+    text-decoration: underline;
+  }
+  [aria-current='page'] {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+</style>
