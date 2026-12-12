@@ -1,12 +1,15 @@
-# การ Deploy — GitHub + Cloudflare Pages
+# การ Deploy — GitHub + Cloudflare Workers
 
-ค่าใช้จ่าย: **0 บาท** (GitHub Free + Cloudflare Pages Free) — ไม่ต้องสร้าง API Token หรือ Secret ใด ๆ
+ค่าใช้จ่าย: **0 บาท** (GitHub Free + Cloudflare Workers Free — คำขอไฟล์ static ไม่นับโควตา) — ไม่ต้องสร้าง API Token หรือ Secret ใด ๆ
+
+เว็บนี้เป็น static ทั้งหมด Cloudflare เสิร์ฟไฟล์ใน `dist/` ตาม `wrangler.jsonc` (ไม่มีโค้ดฝั่ง Server)
+`_headers`, หน้า 404 และการเติม `/` ท้าย URL ทดสอบแล้วด้วย `wrangler dev`
 
 ## ภาพรวม
 
 ```
 แก้โค้ด ─► git push ─┬─► GitHub Actions (CI): check → test → build → ตรวจ HTML/SEO   [แจ้งผลใน GitHub]
-                     └─► Cloudflare Pages: npm run validate (ชุดเดียวกัน) ─► ผ่าน = Deploy / ไม่ผ่าน = เว็บเดิมยังออนไลน์
+                     └─► Cloudflare Workers Builds: npm run validate (ชุดเดียวกัน) ─► ผ่าน = wrangler deploy / ไม่ผ่าน = เว็บเดิมยังออนไลน์
 ```
 
 **ด่านป้องกันการเผยแพร่โค้ดที่ไม่ผ่านการตรวจ:** Cloudflare ใช้ `npm run validate` เป็นคำสั่ง Build
@@ -49,31 +52,31 @@ git push -u origin main
 
 เปิดแท็บ **Actions** ใน GitHub — Workflow "CI" ควรขึ้นเครื่องหมายถูกสีเขียวภายในไม่กี่นาที
 
-### 4. เชื่อม Cloudflare Pages
+### 4. เชื่อม Cloudflare
 
 1. สมัคร/เข้าสู่ระบบ https://dash.cloudflare.com (แผนฟรี)
-2. **Workers & Pages** → **Create** → แท็บ **Pages** → **Connect to Git** → อนุญาต GitHub แล้วเลือก Repository `toolbox-th`
-3. ตั้งค่า Build:
+2. **Workers & Pages** → **Create** → **Import a repository** → อนุญาต GitHub แล้วเลือก `toolbox-th`
+3. หน้า **Set up your application**:
 
    | ช่อง | ค่า |
    |---|---|
-   | Production branch | `main` |
-   | Framework preset | `Astro` |
+   | Project name | `toolbox-th` (ต้องตรงกับ `name` ใน `wrangler.jsonc`) |
    | Build command | `npm run validate` ← **สำคัญ** (ไม่ใช่ `npm run build`) |
-   | Build output directory | `dist` |
+   | Deploy command | `npx wrangler deploy` (ค่าเริ่มต้น) |
+   | Preview / Non-production branch command | ค่าเริ่มต้น |
 
-4. **Environment variables** (Production และ Preview):
+4. เปิด **Advanced settings** → **Build variables** เพิ่ม:
 
    | ชื่อ | ค่า |
    |---|---|
    | `NODE_VERSION` | `24` |
-   | `PUBLIC_SITE_URL` | URL จริงของเว็บ เช่น `https://toolbox-th.pages.dev` (ไม่มี `/` ท้าย) |
 
-   ค่าอื่นใน `.env.example` (AdSense, GA, อีเมลติดต่อ) เว้นว่างได้ — ระบบจะไม่แสดงส่วนนั้น
-5. กด **Save and Deploy**
+5. กด **Deploy** — ครั้งแรกจะได้ URL รูปแบบ `https://toolbox-th.<ชื่อบัญชี>.workers.dev`
+6. ไปที่โปรเจกต์ → **Settings** → **Build** → **Variables and secrets** (Build variables) เพิ่ม
+   `PUBLIC_SITE_URL` = URL ที่ได้จากข้อ 5 (ไม่มี `/` ท้าย) แล้ว Deploy ใหม่ (Deployments → Retry/Redeploy หรือ push commit ใหม่)
 
-> ถ้าชื่อ `toolbox-th` ถูกใช้แล้ว Cloudflare จะให้ URL อื่น (เช่น `toolbox-th-abc.pages.dev`)
-> ให้แก้ `PUBLIC_SITE_URL` ให้ตรง แล้วกด **Retry deployment** — Canonical URL, Sitemap และ Open Graph ใช้ค่านี้ทั้งหมด
+> Canonical URL, Sitemap และ Open Graph ใช้ `PUBLIC_SITE_URL` ทั้งหมด — Deploy แรก (ก่อนตั้งค่า) จะชี้ไป `toolbox-th.pages.dev` ซึ่งไม่ใช่เว็บของคุณ อย่าส่ง Sitemap ให้ Google จนกว่าจะแก้แล้ว
+> ค่าอื่นใน `.env.example` (AdSense, GA, อีเมลติดต่อ) เว้นว่างได้ — ระบบจะไม่แสดงส่วนนั้น ตั้งเป็น Build variables เช่นกันเมื่อพร้อม
 
 ### 5. ตั้งกฎป้องกัน Branch (แนะนำ)
 
@@ -96,13 +99,13 @@ GitHub → Settings → Branches → **Add branch ruleset** สำหรับ `
 | ต้องการ | ทำอย่างไร |
 |---|---|
 | อัปเดตเว็บ | `npm run validate` ในเครื่องให้ผ่าน → `git commit` → `git push` |
-| ลองก่อนเผยแพร่ | Push ไป branch อื่น → Cloudflare สร้าง Preview URL ให้ (ใส่ `noindex` อัตโนมัติ ไม่ถูก Google เก็บ) |
+| ลองก่อนเผยแพร่ | Push ไป branch อื่น → Cloudflare อัปโหลดเป็นเวอร์ชัน Preview พร้อม URL แยก (Canonical ยังชี้โดเมนหลัก จึงไม่แย่งอันดับกัน) |
 | ย้อนเวอร์ชัน | Cloudflare → โปรเจกต์ → **Deployments** → เลือกเวอร์ชันก่อนหน้า → **Rollback** |
 | อัปเดต dependencies | Dependabot เปิด Pull Request ให้ทุกสัปดาห์ → รอ CI ผ่านแล้วค่อย Merge |
 
 ## ใช้โดเมนของตัวเอง (ไม่บังคับ — ค่าโดเมนประมาณ 300–500 บาท/ปี)
 
-1. Cloudflare Pages → โปรเจกต์ → **Custom domains** → เพิ่มโดเมน แล้วทำตามขั้นตอน DNS
+1. เพิ่มโดเมนเข้า Cloudflare (DNS) → โปรเจกต์ Worker → **Settings** → **Domains & Routes** → **Add** → **Custom domain**
 2. แก้ `PUBLIC_SITE_URL` เป็นโดเมนใหม่ แล้ว Deploy ใหม่
 3. เพิ่มโดเมนใหม่ใน Google Search Console และส่ง Sitemap อีกครั้ง
 

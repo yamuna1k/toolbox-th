@@ -1,0 +1,14 @@
+// Cloudflare Workers — เสิร์ฟเว็บ static จาก dist/ อย่างเดียว (ไม่มีโค้ดฝั่ง Server)
+// Build command ใน Cloudflare ต้องเป็น `npm run validate` เพื่อไม่ให้ Deploy โค้ดที่ไม่ผ่านการตรวจ
+// ดู docs/DEPLOYMENT.md
+{
+  "name": "toolbox-th",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // /about → /about/ ให้ตรงกับ trailingSlash: 'always' ของ Astro และ Canonical URL
+    "html_handling": "auto-trailing-slash",
+    // URL ที่ไม่มีอยู่จริง → dist/404.html พร้อมสถานะ 404
+    "not_found_handling": "404-page"
+  }
+}

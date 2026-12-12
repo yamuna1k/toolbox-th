@@ -1,5 +1,5 @@
 # ตรวจทุก Push และ Pull Request: Typecheck → Unit test → Build → ตรวจ HTML/SEO/ลิงก์
-# Cloudflare Pages รัน `npm run validate` ชุดเดียวกันก่อน Deploy เอง (ดู docs/DEPLOYMENT.md)
+# Cloudflare (Workers Builds) รัน `npm run validate` ชุดเดียวกันก่อน Deploy เอง (ดู docs/DEPLOYMENT.md)
 # Workflow นี้จึงไม่ต้องใช้ API Token หรือ Secret ใด ๆ
 name: CI
 

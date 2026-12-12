@@ -26,7 +26,7 @@
 
 ## Deploy
 
-GitHub Actions ตรวจทุก Push/Pull Request และ Cloudflare Pages Deploy เฉพาะเมื่อ `npm run validate` ผ่าน
+GitHub Actions ตรวจทุก Push/Pull Request และ Cloudflare Workers (static assets, ตั้งค่าใน `wrangler.jsonc`) Deploy เฉพาะเมื่อ `npm run validate` ผ่าน
 ขั้นตอนทั้งหมด (ฟรี ไม่ต้องใช้ API Token): [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 
 ## โครงสร้างและการเพิ่มเครื่องมือ
