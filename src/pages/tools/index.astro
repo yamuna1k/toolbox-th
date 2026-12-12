@@ -37,8 +37,8 @@ const summary =
 ---
 
 <BaseLayout
-  title="เครื่องมือออนไลน์ฟรีทั้งหมด เครื่องคิดเลข การเงิน แปลงหน่วย"
-  description="รวมเครื่องมือออนไลน์ฟรีทั้งหมดของ ToolBox TH ค้นหาและเลือกตามหมวด เครื่องคิดเลข การเงินสำหรับร้านค้า แปลงหน่วย และเครื่องมือประจำวัน"
+  title="เครื่องมือออนไลน์ฟรีทั้งหมด PDF รูปภาพ เครื่องคิดเลข แปลงหน่วย"
+  description="รวมเครื่องมือออนไลน์ฟรีทั้งหมดของ ToolBox TH ค้นหาและกรองตามหมวด ทั้งรวมและบีบอัด PDF ลดขนาดรูป เครื่องคิดเลข และเครื่องมือสำหรับร้านค้า"
   canonicalPath={path}
   jsonLd={jsonLd}
 >
@@ -58,6 +58,10 @@ const summary =
           <div class="filters" role="group" aria-label={t('filter.label')} data-filters hidden>
             <button type="button" class="chip" data-filter="all" aria-pressed="true">
               {t('filter.all')}
+            </button>
+            <button type="button" class="chip chip--fav" data-filter="favorites" aria-pressed="false" hidden>
+              <Icon name="star" size={16} />
+              {t('filter.favorites')}
             </button>
             {groups.map(({ category }) => (
               <button type="button" class="chip" data-filter={category.id} aria-pressed="false">
@@ -156,6 +160,14 @@ const summary =
     color: var(--color-text);
     background: var(--color-surface-2);
   }
+  .chip[hidden] {
+    display: none;
+  }
+  .chip--fav {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
   .chip[aria-pressed='true'] {
     background: var(--color-primary);
     border-color: var(--color-primary);
@@ -194,6 +206,7 @@ const summary =
 
 <script>
   import { matchesQuery } from '@/lib/search';
+  import { FAVORITES_KEY, MAX_FAVORITES, readList } from '@/lib/user-tools';
 
   const form = document.querySelector<HTMLFormElement>('[data-search-form]');
   const input = document.querySelector<HTMLInputElement>('[data-search-input]');
@@ -205,11 +218,16 @@ const summary =
   const empty = document.getElementById('search-empty');
   const clear = document.querySelector<HTMLButtonElement>('[data-clear-search]');
   const validCategories = new Set(chips.map((chip) => chip.dataset['filter']));
+  const allSlugs = new Set(items.map((item) => item.querySelector<HTMLElement>('[data-tool-card]')?.dataset['slug'] ?? ''));
+  // รายการโปรดเก็บใน localStorage ของเบราว์เซอร์นี้ — ชิปแสดงเมื่อมีอย่างน้อย 1 รายการ
+  const favorites = new Set(readList(FAVORITES_KEY, allSlugs, MAX_FAVORITES));
+  const favChip = chips.find((chip) => chip.dataset['filter'] === 'favorites');
+  if (favChip) favChip.hidden = favorites.size === 0;
 
   const params = new URLSearchParams(location.search);
   let query = (params.get('q') ?? '').slice(0, 80);
   let category = params.get('category') ?? 'all';
-  if (!validCategories.has(category)) category = 'all';
+  if (!validCategories.has(category) || (category === 'favorites' && favorites.size === 0)) category = 'all';
 
   function syncUrl() {
     const next = new URLSearchParams();
@@ -223,7 +241,9 @@ const summary =
     let visible = 0;
     for (const item of items) {
       const card = item.querySelector<HTMLElement>('[data-tool-card]');
-      const matchCategory = category === 'all' || card?.dataset['category'] === category;
+      const matchCategory =
+        category === 'all' ||
+        (category === 'favorites' ? favorites.has(card?.dataset['slug'] ?? '') : card?.dataset['category'] === category);
       const show = matchCategory && matchesQuery(card?.dataset['search'] ?? '', query);
       item.hidden = !show;
       if (show) visible += 1;

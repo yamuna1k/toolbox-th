@@ -33,6 +33,11 @@ GitHub Actions ตรวจทุก Push/Pull Request และ Cloudflare Work
 
 ดู [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
+## Dependencies ที่ส่งถึงผู้ใช้
+
+`pdf-lib` 1.17.1 (MIT) และไลบรารีประกอบ (pako — MIT/Zlib, @pdf-lib/* — MIT, tslib — 0BSD) โหลดเฉพาะหน้าเครื่องมือ PDF
+ข้อความสัญญาอนุญาตอยู่ที่ `public/third-party-licenses.txt` (ลิงก์จากหน้าเกี่ยวกับเรา) — เมื่ออัปเดตเวอร์ชันให้อัปเดตไฟล์นี้ด้วย
+
 ## ช่องโหว่ที่ทราบ
 
 `npm audit` รายงาน 4 รายการระดับ moderate จาก `svgo`/`css-what` ซึ่ง Astro ใช้ตอน Build เท่านั้น (ไม่อยู่ในหน้าเว็บที่ผู้ใช้โหลด)

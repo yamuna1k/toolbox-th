@@ -115,6 +115,31 @@ export function countToolsInCategory(id: CategoryId, list: readonly Tool[] = too
 }
 
 /**
+ * หมวดที่มีเครื่องมือแล้วอย่างน้อย 1 ตัว — ใช้สร้างหน้า /category/, เมนู และลิงก์ทุกจุด
+ * (ไม่สร้างหน้าหมวดว่างที่ไม่มีประโยชน์ต่อผู้ใช้)
+ */
+export function getActiveCategories(list: readonly Tool[] = tools, cats: readonly Category[] = categories): Category[] {
+  return cats.filter((category) => list.some((tool) => tool.category === category.id));
+}
+
+/** schema.org applicationCategory ตามหมวด */
+export function applicationCategory(tool: Pick<Tool, 'category'>): string {
+  switch (tool.category) {
+    case 'business':
+      return 'BusinessApplication';
+    case 'image':
+    case 'design':
+      return 'MultimediaApplication';
+    case 'developer':
+      return 'DeveloperApplication';
+    case 'student':
+      return 'EducationalApplication';
+    default:
+      return 'UtilitiesApplication';
+  }
+}
+
+/**
  * ตรวจสอบความถูกต้องของ Registry — ใช้ใน Unit Test เพื่อกันการ Deploy ข้อมูลผิด
  * คืนรายการปัญหา (ว่าง = ผ่าน)
  */

@@ -1,0 +1,55 @@
+---
+import FileTool from '@/components/tool/FileTool.astro';
+import RangeField from '@/components/tool/RangeField.astro';
+---
+
+<FileTool
+  id="png-to-jpg-tool"
+  accept="image/png,.png"
+  multiple
+  pickLabel="เลือกไฟล์ PNG"
+  hint="ไฟล์ PNG สูงสุด 20 ไฟล์ ไฟล์ละไม่เกิน 30 MB"
+  runLabel="แปลงเป็น JPG"
+>
+  <RangeField id="png-jpg-quality" name="quality" label="คุณภาพ" min={10} max={100} step={5} value={90} unit="%" />
+  <div class="field">
+    <label class="field__label" for="png-jpg-bg">สีพื้นแทนส่วนโปร่งใส</label>
+    <input id="png-jpg-bg" name="background" type="color" value="#ffffff" class="color-input" aria-describedby="png-jpg-bg-hint" />
+    <p class="field__hint" id="png-jpg-bg-hint">JPG ไม่รองรับพื้นโปร่งใส ส่วนที่โปร่งใสจะถูกเติมด้วยสีนี้</p>
+  </div>
+</FileTool>
+
+<style>
+  .color-input {
+    width: 4.5rem;
+    height: 2.75rem;
+    padding: 0.25rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    cursor: pointer;
+  }
+</style>
+
+<script>
+  import { mountFileTool } from '@/lib/file-tool';
+  import { runImageBatch } from '@/lib/image-batch';
+  import { RULES, parseSettings, plan } from './logic';
+
+  const root = document.getElementById('png-to-jpg-tool');
+  if (root) {
+    mountFileTool({
+      root,
+      rules: RULES,
+      validate: (values) => {
+        const parsed = parseSettings(values);
+        return parsed.ok ? {} : parsed.errors;
+      },
+      run: (entries, values, ctx) => {
+        const parsed = parseSettings(values);
+        if (!parsed.ok) throw new Error('ค่าตั้งค่าไม่ถูกต้อง');
+        return runImageBatch(entries, ctx, { plan: (input) => plan(parsed.settings, input), suffix: '' });
+      },
+    });
+  }
+</script>

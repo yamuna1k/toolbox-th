@@ -1,0 +1,79 @@
+---
+import FileTool from '@/components/tool/FileTool.astro';
+import SelectField from '@/components/tool/SelectField.astro';
+import { LEVELS } from './logic';
+---
+
+<FileTool
+  id="pdf-compressor-tool"
+  accept="application/pdf,.pdf"
+  pickLabel="เลือกไฟล์ PDF"
+  hint="ครั้งละ 1 ไฟล์ ไม่เกิน 150 MB"
+  runLabel="บีบอัด PDF"
+>
+  <SelectField
+    id="pdf-level"
+    name="level"
+    label="ระดับการบีบอัด"
+    value="recommended"
+    full
+    hint="บีบอัดเฉพาะรูปภาพในไฟล์ ข้อความยังคมชัดและค้นหาได้เหมือนเดิม"
+    options={Object.entries(LEVELS).map(([value, level]) => ({ value, label: level.label }))}
+  />
+</FileTool>
+
+<script>
+  import { outputName } from '@/lib/files';
+  import { mountFileTool, resultItem } from '@/lib/file-tool';
+  import { LEVELS, RULES, describeOutcome, parseSettings } from './logic';
+
+  const pdf = () => import('@/lib/pdf');
+
+  const root = document.getElementById('pdf-compressor-tool');
+  if (root) {
+    mountFileTool({
+      root,
+      rules: RULES,
+      describe: async (entry) => {
+        const { countPages } = await pdf();
+        return `${await countPages(await entry.file.arrayBuffer())} หน้า`;
+      },
+      validate: (values) => {
+        const parsed = parseSettings(values);
+        return parsed.ok ? {} : parsed.errors;
+      },
+      run: async (entries, values, ctx) => {
+        const parsed = parseSettings(values);
+        const entry = entries[0];
+        if (!parsed.ok || !entry) throw new Error('ค่าตั้งค่าไม่ถูกต้อง');
+        ctx.progress('กำลังเปิดไฟล์…');
+        const [{ compressPdf }, { reencodeInBrowser }] = await Promise.all([pdf(), import('@/lib/pdf-image-browser')]);
+        const level = LEVELS[parsed.level];
+        const result = await compressPdf(
+          await entry.file.arrayBuffer(),
+          { quality: level.quality, maxSide: level.maxSide },
+          reencodeInBrowser,
+          (i, n) => ctx.progress(`กำลังบีบอัดรูป ${i + 1}/${n}…`),
+        );
+        const outcome = describeOutcome(entry.file.size, result.bytes.length, result.images, result.replaced);
+        const filename = outputName(entry.file.name, 'pdf', '-compressed');
+        // ไม่ให้ดาวน์โหลดไฟล์ที่ไม่เล็กลง (ไม่มีประโยชน์และทำให้สับสน)
+        ctx.addResult(
+          outcome.useful
+            ? resultItem({
+                title: filename,
+                lines: outcome.lines,
+                tone: 'success',
+                download: {
+                  url: ctx.urls.add(new Blob([result.bytes as BlobPart], { type: 'application/pdf' })),
+                  filename,
+                  label: 'ดาวน์โหลด PDF',
+                },
+              })
+            : resultItem({ title: entry.file.name, lines: outcome.lines, tone: 'warning' }),
+        );
+        return outcome.lines[0] ?? 'เสร็จแล้ว';
+      },
+    });
+  }
+</script>

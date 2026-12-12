@@ -2,7 +2,7 @@ import type { Tool } from '../types';
 
 const tool: Tool = {
   slug: 'date-difference-calculator',
-  category: 'daily',
+  category: 'everyday',
   icon: 'calendar',
   added: '2026-12-12',
   updated: '2026-12-12',

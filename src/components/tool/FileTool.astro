@@ -1,0 +1,279 @@
+---
+/**
+ * โครง UI มาตรฐานของเครื่องมือที่รับไฟล์ (รูปภาพ, PDF)
+ * กล่องเลือก/ลากวางไฟล์ → รายการไฟล์ → ช่องตั้งค่า (slot) → ปุ่มเริ่ม/ล้าง → ความคืบหน้า → ผลลัพธ์
+ * ใช้คู่กับ mountFileTool() ใน src/lib/file-tool.ts
+ */
+import Icon from '@/components/Icon.astro';
+
+interface Props {
+  id: string;
+  /** ค่า accept ของ <input type="file"> (ช่วยกรองในหน้าต่างเลือกไฟล์ — ระบบตรวจชนิดจากเนื้อไฟล์อีกครั้ง) */
+  accept: string;
+  multiple?: boolean;
+  /** ข้อความบนกล่องเลือกไฟล์ */
+  pickLabel: string;
+  /** ข้อจำกัด เช่น "JPG, PNG สูงสุด 20 ไฟล์ ไฟล์ละไม่เกิน 30 MB" */
+  hint: string;
+  runLabel: string;
+  queueTitle?: string;
+}
+
+const { id, accept, multiple = false, pickLabel, hint, runLabel, queueTitle = 'ไฟล์ที่เลือก' } = Astro.props;
+const inputId = `${id}-input`;
+const hintId = `${id}-hint`;
+---
+
+<div class="file-tool" id={id} data-file-tool>
+  <div class="dropzone" data-dropzone>
+    <input id={inputId} class="dropzone__input" type="file" accept={accept} multiple={multiple} aria-describedby={hintId} />
+    <label for={inputId} class="dropzone__label">
+      <span class="dropzone__icon" aria-hidden="true"><Icon name="upload" size={28} /></span>
+      <span class="dropzone__title">{pickLabel}</span>
+      <span class="dropzone__sub">หรือลากไฟล์มาวางที่นี่</span>
+    </label>
+    <p class="dropzone__hint" id={hintId}>{hint}</p>
+  </div>
+
+  <ul class="alert alert--error file-tool__errors" data-file-errors hidden role="alert"></ul>
+
+  <div class="file-tool__queue" data-queue hidden>
+    <h2 class="file-tool__subtitle">{queueTitle} (<span data-count>0</span>)</h2>
+    <ul class="file-list" data-file-list></ul>
+  </div>
+
+  <form class="file-tool__options" data-options novalidate>
+    <div class="file-tool__fields">
+      <slot />
+    </div>
+    <div class="file-tool__actions">
+      <button type="submit" class="btn btn--primary" data-run>{runLabel}</button>
+      <button type="reset" class="btn btn--secondary">ล้างทั้งหมด</button>
+    </div>
+  </form>
+
+  <p class="file-tool__progress" role="status" aria-live="polite" data-progress></p>
+
+  <section class="file-tool__results" data-results-panel hidden aria-labelledby={`${id}-results`}>
+    <h2 class="file-tool__subtitle" id={`${id}-results`}>ผลลัพธ์</h2>
+    <ul class="file-results" data-results></ul>
+  </section>
+</div>
+
+<style>
+  .dropzone {
+    position: relative;
+    border: 2px dashed var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    transition:
+      border-color var(--transition),
+      background-color var(--transition);
+  }
+  .dropzone[data-dragging] {
+    border-color: var(--color-primary);
+    background: var(--color-primary-soft);
+  }
+  /* ช่องเลือกไฟล์ซ่อนแบบที่ยังโฟกัสด้วยคีย์บอร์ดได้ — label ทั้งกล่องเป็นพื้นที่คลิก */
+  .dropzone__input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+  .dropzone__input:focus-visible + .dropzone__label {
+    outline: 3px solid var(--color-focus);
+    /* วาดด้านในกล่อง ไม่ให้เส้นทับข้อความคำแนะนำด้านล่าง */
+    outline-offset: -6px;
+    border-radius: var(--radius-md);
+  }
+  .dropzone__label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-8) var(--space-4) var(--space-2);
+    text-align: center;
+    cursor: pointer;
+  }
+  .dropzone__icon {
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    margin-bottom: var(--space-2);
+    border-radius: var(--radius-full);
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+  }
+  .dropzone__title {
+    font-weight: 700;
+    color: var(--color-primary);
+  }
+  .dropzone__sub {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .dropzone__hint {
+    padding: 0 var(--space-4) var(--space-6);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+    text-align: center;
+  }
+  .file-tool__errors {
+    margin-top: var(--space-4);
+    padding-inline-start: var(--space-8);
+  }
+  .file-tool__errors[hidden] {
+    display: none;
+  }
+  .file-tool__subtitle {
+    font-size: var(--text-base);
+    margin-bottom: var(--space-3);
+  }
+  .file-tool__queue {
+    margin-top: var(--space-6);
+  }
+  .file-tool__queue[hidden],
+  .file-tool__results[hidden] {
+    display: none;
+  }
+  .file-list,
+  .file-results {
+    display: grid;
+    gap: var(--space-2);
+    padding: 0;
+    list-style: none;
+  }
+  .file-list :global(.file-item) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+  .file-list :global(.file-item__main) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+  }
+  .file-list :global(.file-item__name) {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .file-list :global(.file-item__meta) {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+  .file-list :global(.file-item__actions) {
+    display: flex;
+    flex: none;
+    gap: var(--space-1);
+  }
+  .file-list :global(.file-item__btn) {
+    width: 2.75rem;
+    height: 2.75rem;
+    font-size: var(--text-lg);
+  }
+  .file-list :global(.file-item__btn:disabled) {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+  .file-tool__options {
+    margin-top: var(--space-6);
+  }
+  .file-tool__fields {
+    display: grid;
+    gap: var(--space-4);
+  }
+  @media (min-width: 40rem) {
+    .file-tool__fields {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .file-tool__fields :global(.field--full) {
+    grid-column: 1 / -1;
+  }
+  .file-tool__fields:empty {
+    display: none;
+  }
+  .file-tool__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-5);
+  }
+  .file-tool__actions .btn--primary {
+    flex: 1 1 10rem;
+  }
+  @media (min-width: 40rem) {
+    .file-tool__actions .btn--primary {
+      flex: 0 0 auto;
+      min-width: 12rem;
+    }
+  }
+  .file-tool__actions .btn--primary:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  .file-tool__progress {
+    margin-top: var(--space-4);
+    font-weight: 600;
+    color: var(--color-text-muted);
+  }
+  .file-tool__progress:empty {
+    display: none;
+  }
+  .file-tool__results {
+    margin-top: var(--space-6);
+  }
+  .file-results :global(.file-result) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 25%, transparent);
+    border-radius: var(--radius-md);
+    background: var(--color-primary-soft);
+  }
+  .file-results :global(.file-result[data-tone='warning']) {
+    border-color: color-mix(in srgb, var(--color-text-muted) 40%, transparent);
+    background: var(--color-surface-2);
+  }
+  .file-results :global(.file-result[data-tone='danger']) {
+    border-color: var(--color-danger);
+    background: var(--color-surface);
+  }
+  .file-results :global(.file-result__thumb) {
+    flex: none;
+    width: 4rem;
+    height: 4rem;
+    object-fit: contain;
+    border-radius: var(--radius-sm);
+    background:
+      repeating-conic-gradient(var(--color-surface-2) 0 25%, var(--color-surface) 0 50%) 0 0 / 16px 16px;
+  }
+  .file-results :global(.file-result__body) {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+  .file-results :global(.file-result__title) {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  .file-results :global(.file-result__line) {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .file-results :global(.file-result[data-tone='danger'] .file-result__line) {
+    color: var(--color-danger);
+  }
+  .file-results :global(.file-result__download) {
+    flex: none;
+  }
+</style>

@@ -2,7 +2,7 @@ import type { Tool } from '../types';
 
 const tool: Tool = {
   slug: 'password-generator',
-  category: 'daily',
+  category: 'generator',
   icon: 'key',
   added: '2026-12-12',
   updated: '2026-12-12',

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import ogManifest from '../../scripts/og-images.json';
 import { categories } from './categories';
 import {
+  getActiveCategories,
   getPopularTools,
   getToolContent,
   searchTools,
@@ -72,9 +73,15 @@ describe('Registry ที่ใช้งานจริง', () => {
     }
   });
 
-  it('มีเครื่องมือครบ 12 รายการตามแผน', () => {
+  it('มีเครื่องมือครบตามแผน (12 รายการเดิม + Batch 1: PDF และรูปภาพ 6 รายการ)', () => {
     expect(tools.map((t) => t.slug).sort()).toEqual(
       [
+        'image-compressor',
+        'image-resizer',
+        'jpg-to-png',
+        'png-to-jpg',
+        'pdf-merger',
+        'pdf-compressor',
         'calculator',
         'cost-per-unit-calculator',
         'date-difference-calculator',
@@ -129,7 +136,7 @@ describe('helpers', () => {
   const list = [
     fake('b-tool', { added: '2026-12-03', related: ['c-tool'] }),
     fake('a-tool', { added: '2026-12-01' }),
-    fake('c-tool', { added: '2026-12-02', category: 'finance' }),
+    fake('c-tool', { added: '2026-12-02', category: 'business' }),
   ];
 
   it('เรียงเครื่องมือล่าสุดตามวันที่เพิ่ม', () => {
@@ -137,7 +144,12 @@ describe('helpers', () => {
   });
 
   it('กรองตามหมวด', () => {
-    expect(getToolsByCategory('finance', list).map((t) => t.slug)).toEqual(['c-tool']);
+    expect(getToolsByCategory('business', list).map((t) => t.slug)).toEqual(['c-tool']);
+  });
+
+  it('หมวดที่ใช้งานได้คือหมวดที่มีเครื่องมืออย่างน้อย 1 ตัว ตามลำดับใน Category Registry', () => {
+    expect(getActiveCategories(list).map((c) => c.id)).toEqual(['calculator', 'business']);
+    expect(getActiveCategories([])).toEqual([]);
   });
 
   it('เครื่องมือยอดนิยมใช้เฉพาะ slug ที่มีอยู่จริงตามลำดับที่กำหนด', () => {
@@ -147,7 +159,7 @@ describe('helpers', () => {
 
   it('ค้นหาจากชื่อและชื่อหมวด', () => {
     expect(searchTools('c-tool', list).map((t) => t.slug)).toEqual(['c-tool']);
-    expect(searchTools('การเงิน', list).map((t) => t.slug)).toEqual(['c-tool']);
+    expect(searchTools('ธุรกิจ', list).map((t) => t.slug)).toEqual(['c-tool']);
     expect(searchTools('ไม่มีแน่นอน', list)).toEqual([]);
   });
 

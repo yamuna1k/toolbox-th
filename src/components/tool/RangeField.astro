@@ -1,0 +1,61 @@
+---
+/** แถบเลื่อน (เช่น คุณภาพ 10–100%) พร้อมแสดงค่าปัจจุบัน — ใช้คู่กับ bindRangeOutputs() */
+interface Props {
+  id: string;
+  name: string;
+  label: string;
+  min: number;
+  max: number;
+  step?: number;
+  value: number;
+  unit?: string;
+  hint?: string;
+  full?: boolean;
+}
+
+const { id, name, label, min, max, step = 1, value, unit = '', hint, full = false } = Astro.props;
+const outId = `${id}-value`;
+const hintId = hint ? `${id}-hint` : undefined;
+---
+
+<div class:list={['field', { 'field--full': full }]}>
+  <div class="range__head">
+    <label class="field__label" for={id}>{label}</label>
+    <output id={outId} for={id} class="range__value">{value}{unit}</output>
+  </div>
+  <input
+    id={id}
+    name={name}
+    class="range"
+    type="range"
+    min={min}
+    max={max}
+    step={step}
+    value={value}
+    data-output={outId}
+    data-unit={unit}
+    aria-describedby={hintId}
+  />
+  {hint && <p class="field__hint" id={hintId}>{hint}</p>}
+  <p class="field__error" data-error-for={name}></p>
+</div>
+
+<style>
+  .range__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+  .range__value {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-primary);
+  }
+  .range {
+    width: 100%;
+    min-height: 2.75rem;
+    accent-color: var(--color-primary);
+    cursor: pointer;
+  }
+</style>

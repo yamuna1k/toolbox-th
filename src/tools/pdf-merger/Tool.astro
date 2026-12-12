@@ -1,0 +1,53 @@
+---
+import FileTool from '@/components/tool/FileTool.astro';
+---
+
+<FileTool
+  id="pdf-merger-tool"
+  accept="application/pdf,.pdf"
+  multiple
+  pickLabel="เลือกไฟล์ PDF"
+  hint="เลือกได้ 2–30 ไฟล์ ไฟล์ละไม่เกิน 100 MB รวมไม่เกิน 200 MB · ใช้ปุ่ม ↑ ↓ เรียงลำดับ"
+  runLabel="รวมไฟล์ PDF"
+  queueTitle="ลำดับไฟล์"
+/>
+
+<script>
+  import { formatBytes } from '@/lib/files';
+  import { mountFileTool, resultItem } from '@/lib/file-tool';
+  import { MIN_FILES, RULES, mergeSummary, mergedName } from './logic';
+
+  // โหลด pdf-lib เฉพาะเมื่อผู้ใช้เลือกไฟล์ (หน้าเว็บเปิดเร็ว)
+  const pdf = () => import('@/lib/pdf');
+
+  const root = document.getElementById('pdf-merger-tool');
+  if (root) {
+    mountFileTool({
+      root,
+      rules: RULES,
+      minFiles: MIN_FILES,
+      reorderable: true,
+      describe: async (entry) => {
+        const { countPages } = await pdf();
+        return `${await countPages(await entry.file.arrayBuffer())} หน้า`;
+      },
+      run: async (entries, _values, ctx) => {
+        const { mergePdfs } = await pdf();
+        const inputs = await Promise.all(entries.map(async (e) => ({ name: e.file.name, bytes: await e.file.arrayBuffer() })));
+        const merged = await mergePdfs(inputs, (i, n) => ctx.progress(`กำลังรวมไฟล์ ${i + 1}/${n}: ${inputs[i]!.name}`));
+        const filename = mergedName(entries[0]?.file.name);
+        const url = ctx.urls.add(new Blob([merged.bytes as BlobPart], { type: 'application/pdf' }));
+        const summary = mergeSummary(entries.length, merged.pageCount);
+        ctx.addResult(
+          resultItem({
+            title: filename,
+            lines: [summary, `ขนาดไฟล์ ${formatBytes(merged.bytes.length)}`],
+            tone: 'success',
+            download: { url, filename, label: 'ดาวน์โหลด PDF' },
+          }),
+        );
+        return `เสร็จแล้ว: ${summary}`;
+      },
+    });
+  }
+</script>

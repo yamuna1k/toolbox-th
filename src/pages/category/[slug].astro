@@ -1,7 +1,7 @@
 ---
 /**
  * หน้าหมวดหมู่ — สร้างอัตโนมัติจาก src/tools/categories.ts
- * หมวดที่ยังไม่มีเครื่องมือจะถูกตั้ง noindex และไม่อยู่ใน Sitemap (ไม่สร้างหน้าบางเบาให้ Search Engine)
+ * สร้างเฉพาะหมวดที่มีเครื่องมือแล้ว (getActiveCategories) — ไม่สร้างหน้าบางเบาให้ Search Engine
  */
 import type { GetStaticPaths } from 'astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
@@ -11,13 +11,12 @@ import EmptyState from '@/components/EmptyState.astro';
 import Icon from '@/components/Icon.astro';
 import { t } from '@/i18n/ui';
 import { breadcrumbSchema, faqSchema, itemListSchema, type Crumb } from '@/lib/seo';
-import { categories } from '@/tools/categories';
-import { categoryPath, countToolsInCategory, getToolContent, getToolsByCategory, toolPath } from '@/tools/registry';
+import { categoryPath, countToolsInCategory, getActiveCategories, getToolContent, getToolsByCategory, toolPath } from '@/tools/registry';
 import FaqList from '@/components/FaqList.astro';
 import type { Category, Tool } from '@/tools/types';
 
 export const getStaticPaths = (() =>
-  categories.map((category) => ({ params: { slug: category.slug }, props: { category } }))) satisfies GetStaticPaths;
+  getActiveCategories().map((category) => ({ params: { slug: category.slug }, props: { category } }))) satisfies GetStaticPaths;
 
 interface Props {
   category: Category;
@@ -27,7 +26,7 @@ const { category } = Astro.props;
 const content = category.content.th;
 const list = getToolsByCategory(category.id);
 const path = categoryPath(category);
-const others = categories.filter((c) => c.id !== category.id);
+const others = getActiveCategories().filter((c) => c.id !== category.id);
 // แสดงคำแนะนำเฉพาะเครื่องมือที่เปิดใช้แล้ว (หมวดว่างจะไม่มีเนื้อหาส่วนนี้)
 const guide = content.guide
   .map((item) => ({ tool: list.find((tool) => tool.slug === item.tool), when: item.when }))

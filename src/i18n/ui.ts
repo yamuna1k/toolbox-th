@@ -51,6 +51,10 @@ const th = {
   'search.shortcut': 'กด / เพื่อค้นหา',
   'filter.label': 'กรองตามหมวดหมู่',
   'filter.all': 'ทั้งหมด',
+  'filter.favorites': 'รายการโปรด',
+  'fav.add': 'บันทึกเป็นรายการโปรด',
+  'user.favorites': 'รายการโปรดของคุณ',
+  'user.recent': 'เปิดใช้ล่าสุด',
 } as const;
 
 export type UiKey = keyof typeof th;

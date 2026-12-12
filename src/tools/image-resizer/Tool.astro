@@ -1,0 +1,104 @@
+---
+import FileTool from '@/components/tool/FileTool.astro';
+import SelectField from '@/components/tool/SelectField.astro';
+import NumberField from '@/components/tool/NumberField.astro';
+import RangeField from '@/components/tool/RangeField.astro';
+import { MAX_DIMENSION } from '@/lib/image';
+import { MODE_FIELDS } from './logic';
+
+const modesFor = (field: 'width' | 'height' | 'percent') =>
+  Object.entries(MODE_FIELDS)
+    .filter(([, fields]) => fields.includes(field))
+    .map(([mode]) => mode)
+    .join(' ');
+---
+
+<FileTool
+  id="image-resizer-tool"
+  accept="image/*"
+  multiple
+  pickLabel="เลือกรูปภาพ"
+  hint="JPG, PNG, WebP, GIF, BMP (และ HEIC ถ้าเบราว์เซอร์เปิดได้) สูงสุด 20 ไฟล์ ไฟล์ละไม่เกิน 30 MB"
+  runLabel="ปรับขนาดรูป"
+>
+  <SelectField
+    id="resize-mode"
+    name="mode"
+    label="วิธีปรับขนาด"
+    value="width"
+    full
+    options={[
+      { value: 'width', label: 'กำหนดความกว้าง (ความสูงตามสัดส่วน)' },
+      { value: 'height', label: 'กำหนดความสูง (ความกว้างตามสัดส่วน)' },
+      { value: 'fit', label: 'ให้พอดีกรอบ กว้าง × สูง (รักษาสัดส่วน)' },
+      { value: 'exact', label: 'บังคับขนาด กว้าง × สูง (สัดส่วนอาจเปลี่ยน)' },
+      { value: 'percent', label: 'เปอร์เซ็นต์ของขนาดเดิม' },
+    ]}
+  />
+  <div class="mode-field" data-modes={modesFor('width')}>
+    <NumberField id="resize-width" name="width" label="ความกว้าง" suffix="px" value="1200" integer hint={`1–${MAX_DIMENSION.toLocaleString('en-US')} px`} />
+  </div>
+  <div class="mode-field" data-modes={modesFor('height')} hidden>
+    <NumberField id="resize-height" name="height" label="ความสูง" suffix="px" value="1200" integer hint={`1–${MAX_DIMENSION.toLocaleString('en-US')} px`} />
+  </div>
+  <div class="mode-field" data-modes={modesFor('percent')} hidden>
+    <NumberField id="resize-percent" name="percent" label="เปอร์เซ็นต์" suffix="%" value="50" hint="เช่น 50 = เหลือครึ่งหนึ่ง, 200 = ขยาย 2 เท่า" />
+  </div>
+  <SelectField
+    id="resize-format"
+    name="format"
+    label="รูปแบบไฟล์ผลลัพธ์"
+    value="same"
+    options={[
+      { value: 'same', label: 'เหมือนต้นฉบับ' },
+      { value: 'jpeg', label: 'JPG' },
+      { value: 'png', label: 'PNG' },
+      { value: 'webp', label: 'WebP' },
+    ]}
+  />
+  <RangeField id="resize-quality" name="quality" label="คุณภาพ (JPG/WebP)" min={10} max={100} step={5} value={90} unit="%" />
+</FileTool>
+
+<style>
+  .mode-field {
+    display: contents;
+  }
+  .mode-field[hidden] {
+    display: none;
+  }
+</style>
+
+<script>
+  import { mountFileTool } from '@/lib/file-tool';
+  import { runImageBatch } from '@/lib/image-batch';
+  import { RULES, parseSettings, plan } from './logic';
+
+  const root = document.getElementById('image-resizer-tool');
+  const mode = document.getElementById('resize-mode');
+  const groups = [...document.querySelectorAll<HTMLElement>('[data-modes]')];
+
+  // แสดงเฉพาะช่องที่ใช้ในวิธีที่เลือก (ช่องที่ซ่อนไม่ถูกตรวจค่า)
+  function syncMode() {
+    if (!(mode instanceof HTMLSelectElement)) return;
+    for (const group of groups) group.hidden = !(group.dataset['modes'] ?? '').split(' ').includes(mode.value);
+  }
+  mode?.addEventListener('change', syncMode);
+  mode?.closest('form')?.addEventListener('reset', () => setTimeout(syncMode, 0));
+  syncMode();
+
+  if (root) {
+    mountFileTool({
+      root,
+      rules: RULES,
+      validate: (values) => {
+        const parsed = parseSettings(values);
+        return parsed.ok ? {} : parsed.errors;
+      },
+      run: (entries, values, ctx) => {
+        const parsed = parseSettings(values);
+        if (!parsed.ok) throw new Error('ค่าตั้งค่าไม่ถูกต้อง');
+        return runImageBatch(entries, ctx, { plan: (input) => plan(parsed.settings, input), suffix: '-resized' });
+      },
+    });
+  }
+</script>

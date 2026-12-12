@@ -2,7 +2,7 @@ import type { Tool } from '../types';
 
 const tool: Tool = {
   slug: 'temperature-converter',
-  category: 'converter',
+  category: 'calculator',
   icon: 'thermometer',
   added: '2026-12-12',
   updated: '2026-12-12',

@@ -2,8 +2,7 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Icon from '@/components/Icon.astro';
 import { t } from '@/i18n/ui';
-import { categories } from '@/tools/categories';
-import { categoryPath } from '@/tools/registry';
+import { getActiveCategories, categoryPath } from '@/tools/registry';
 ---
 
 <BaseLayout
@@ -26,7 +25,7 @@ import { categoryPath } from '@/tools/registry';
     </div>
     <ul class="not-found__cats">
       {
-        categories.map((category) => (
+        getActiveCategories().map((category) => (
           <li>
             <a href={categoryPath(category)}>{category.content.th.name}</a>
           </li>

@@ -2,7 +2,7 @@ import type { Tool } from '../types';
 
 const tool: Tool = {
   slug: 'profit-loss-calculator',
-  category: 'finance',
+  category: 'business',
   icon: 'trending',
   added: '2026-12-12',
   updated: '2026-12-12',

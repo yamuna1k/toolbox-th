@@ -30,7 +30,7 @@ describe('buildSitemapEntries', () => {
     expect(entries).toContainEqual({ path: '/category/calculator/', lastmod: '2026-12-12' });
     expect(entries).toContainEqual({ path: '/tools/vat-calculator/', lastmod: '2026-12-10' });
     expect(entries.find((e) => e.path === '/')?.lastmod).toBe('2026-12-12');
-    expect(entries.some((e) => e.path === '/category/finance/')).toBe(false);
+    expect(entries.some((e) => e.path === '/category/business-tools/')).toBe(false);
   });
 });
 

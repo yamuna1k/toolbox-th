@@ -5,10 +5,10 @@
 | หลักการ | การตัดสินใจ | เหตุผล |
 |---|---|---|
 | Static-first | Astro สร้าง HTML ล่วงหน้าทุกหน้า (`output: static`) | โหลดเร็ว, SEO ดี, Hosting ฟรีบน Cloudflare Pages, ไม่มี Server ให้ดูแล |
-| ไม่มี Backend / Database | เครื่องมือทั้งหมดคำนวณใน Browser | ค่าใช้จ่าย 0 บาท, ไม่เก็บข้อมูลผู้ใช้, ขยายรองรับผู้ชมจำนวนมากผ่าน CDN |
+| ไม่มี Backend / Database | เครื่องมือทั้งหมดคำนวณและประมวลผลไฟล์ใน Browser (ไม่อัปโหลดไฟล์) | ค่าใช้จ่าย 0 บาท, ไม่เก็บข้อมูลผู้ใช้, ขยายรองรับผู้ชมจำนวนมากผ่าน CDN |
 | Registry-driven | เครื่องมือทุกตัวลงทะเบียนใน `src/tools/registry.ts` | หน้า, Sitemap, Search, Category, Structured Data สร้างจาก Registry — เพิ่มเครื่องมือไม่ต้องแก้ระบบ |
 | Logic แยกจาก UI | สูตรคำนวณเป็น Pure TypeScript function | ทดสอบด้วย Unit Test ได้ 100% โดยไม่ต้องเปิด Browser |
-| Dependency น้อยที่สุด | Runtime: `astro` ตัวเดียว | ลดความเสี่ยงด้านความปลอดภัยและงานอัปเดต |
+| Dependency น้อยที่สุด | Runtime: `astro` + `pdf-lib` (MIT, โหลดแบบ dynamic import เฉพาะหน้า PDF) | ลดความเสี่ยงด้านความปลอดภัยและงานอัปเดต — รูปภาพใช้ Canvas ของ Browser ไม่มีไลบรารีเพิ่ม |
 | ไม่ใช้ Tailwind | CSS ธรรมดา + Design Tokens (CSS variables) | Component ไม่มาก, ไม่ต้องมี Build step เพิ่ม, Dark mode ทำง่ายด้วย variables |
 | ฟอนต์ระบบ | ไม่โหลด Web font | ไม่มี Request ภายนอก, ไม่มี Layout shift, ทุก OS มีฟอนต์ไทยในตัว |
 
@@ -22,12 +22,16 @@ src/
 ├── lib/                   # Shared logic (ไม่มี DOM) + Unit tests
 │   ├── validation.ts      # parseNumber, parseIsoDate — ตรวจ Input พร้อม Error ภาษาไทย
 │   ├── format.ts          # roundTo, formatNumber, formatBaht, formatPercent
+│   ├── user-tools.ts      # รายการโปรด / ใช้ล่าสุด (localStorage)
+│   ├── files.ts, image.ts # ตรวจไฟล์ (magic bytes), คำนวณขนาดภาพ — Pure + Test
+│   ├── pdf.ts             # รวม/บีบอัด PDF ด้วย pdf-lib — Test ด้วย PDF จริง
+│   └── file-tool.ts, file-ui.ts, image-browser.ts, image-batch.ts, pdf-image-browser.ts  # ส่วนที่ใช้ DOM/Canvas
 │   └── seo.ts             # title, canonical, JSON-LD builders
 ├── tools/
 │   ├── types.ts           # Type ของ Tool / Category (Shared Tool Metadata)
-│   ├── categories.ts      # หมวดหมู่ทั้งหมด
+│   ├── categories.ts      # 11 หมวด (หมวดที่ยังไม่มีเครื่องมือไม่สร้างหน้าและไม่แสดงในเมนู)
 │   ├── registry.ts        # Tool Registry + helper + validateRegistry()
-│   └── <slug>/            # (Phase 3) meta.ts, logic.ts, logic.test.ts, Tool.astro
+│   └── <slug>/            # meta.ts, logic.ts, logic.test.ts, Tool.astro
 ├── components/            # Reusable UI
 │   ├── Seo.astro          # Shared SEO Component
 │   ├── Header / Footer / ThemeToggle / Breadcrumbs
@@ -42,7 +46,9 @@ scripts/
 ├── generate-og-images.ps1 # สร้างภาพแชร์ลิงก์ทุกหน้า + apple-touch-icon (Windows)
 └── og-images.json         # บันทึกว่าภาพ OG สร้างจากข้อความใด (ใช้ตรวจภาพล้าสมัย)
 public/
-├── _headers               # Security headers + cache ของ Cloudflare Pages
+├── _headers               # Security headers + cache
+├── _redirects             # 301 จาก URL หมวดเดิม (finance, unit-converter)
+├── third-party-licenses.txt # สัญญาอนุญาตของไลบรารีที่ส่งให้ผู้ใช้
 ├── favicon.svg
 ├── apple-touch-icon.png
 ├── og-default.png
@@ -86,6 +92,21 @@ public/
 
 เครื่องคิดเลขใช้ Parser ของตัวเอง (ไม่ใช้ `eval`) และเครื่องสร้างรหัสผ่านใช้ `crypto.getRandomValues` + rejection sampling (ไม่ใช้ `Math.random`)
 
+### เครื่องมือแบบไฟล์ (PDF / รูปภาพ)
+
+| ไฟล์ | หน้าที่ |
+| --- | --- |
+| `components/tool/FileTool.astro` | กล่องเลือก/ลากไฟล์, รายการไฟล์ (เรียงลำดับด้วยปุ่ม ↑ ↓ ใช้คีย์บอร์ดได้), ฟอร์มตั้งค่า (slot), ความคืบหน้า, ผลลัพธ์ |
+| `lib/file-tool.ts` | `mountFileTool({ rules, minFiles, reorderable, describe, validate, run })` — ตรวจไฟล์ด้วย magic bytes ไม่เชื่อนามสกุล, ล็อกปุ่มระหว่างทำงาน, ปล่อย Object URL เมื่อออกจากหน้า |
+| `lib/image-browser.ts` | ถอดรหัสภาพ (หมุนตาม EXIF), ย่อแบบทีละครึ่งให้คมชัด, จำกัดพิกเซลไม่ให้เกินขีดจำกัด Canvas ของ iOS (16.7 ล้านพิกเซล), ไฟล์ผลลัพธ์ไม่มี EXIF |
+| `lib/pdf.ts` | รวม PDF (`copyPages`) และบีบอัดเฉพาะรูปภาพ JPEG/Flate 8-bit RGB/Gray ที่ได้ไฟล์เล็กลง ≥10% — ข้อความ ฟอนต์ และเวกเตอร์ไม่ถูกแตะ |
+
+ข้อจำกัดที่ทราบ: ไม่มีปุ่ม "ดาวน์โหลดทั้งหมด" (zip), รูปใน PDF แบบ CMYK/มี Predictor/มี Mask ไม่ถูกบีบอัด, Safari ไม่รองรับการเข้ารหัส WebP, HEIC เปิดได้เฉพาะ Browser ที่รองรับ, บุ๊กมาร์กและลายเซ็นดิจิทัลหายหลังรวม/บีบอัด, PDF ที่มีรหัสผ่านต้องปลดก่อน
+
+## รายการโปรด / ใช้ล่าสุด
+
+เก็บเฉพาะ slug ของเครื่องมือใน `localStorage` (`toolbox-favorites` สูงสุด 30, `toolbox-recent` สูงสุด 8) ไม่มีบัญชีผู้ใช้และไม่ส่งไป Server
+ค่าที่อ่านกลับถูกตรวจกับ Registry ทุกครั้ง (`parseSlugList`) — แสดงบนหน้าแรก (`UserTools.astro`) และตัวกรอง "รายการโปรด" ใน `/tools/`
 ## ค้นหา (Search)
 
 - `lib/search.ts` — normalize (ตัวพิมพ์เล็ก, เลขไทย), แยกคำด้วยช่องว่าง, ทุกคำต้องพบ (substring เหมาะกับภาษาไทยที่ไม่มีเว้นวรรค)

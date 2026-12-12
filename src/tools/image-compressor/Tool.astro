@@ -1,0 +1,81 @@
+---
+import FileTool from '@/components/tool/FileTool.astro';
+import SelectField from '@/components/tool/SelectField.astro';
+import RangeField from '@/components/tool/RangeField.astro';
+---
+
+<FileTool
+  id="image-compressor-tool"
+  accept="image/*"
+  multiple
+  pickLabel="เลือกรูปภาพ"
+  hint="JPG, PNG, WebP, GIF, BMP (และ HEIC ถ้าเบราว์เซอร์เปิดได้) สูงสุด 20 ไฟล์ ไฟล์ละไม่เกิน 30 MB"
+  runLabel="ลดขนาดรูป"
+>
+  <RangeField
+    id="compress-quality"
+    name="quality"
+    label="คุณภาพ"
+    min={10}
+    max={100}
+    step={5}
+    value={75}
+    unit="%"
+    hint="ใช้กับ JPG และ WebP — 70–80% ไฟล์เล็กลงมากโดยตาแทบไม่เห็นความต่าง"
+    full
+  />
+  <SelectField
+    id="compress-format"
+    name="format"
+    label="รูปแบบไฟล์ผลลัพธ์"
+    value="same"
+    options={[
+      { value: 'same', label: 'เหมือนต้นฉบับ' },
+      { value: 'jpeg', label: 'JPG (เล็ก ไม่มีพื้นโปร่งใส)' },
+      { value: 'webp', label: 'WebP (เล็กที่สุด มีพื้นโปร่งใสได้)' },
+      { value: 'png', label: 'PNG (ไม่เสียคุณภาพ ไฟล์ใหญ่)' },
+    ]}
+  />
+  <SelectField
+    id="compress-max-side"
+    name="maxSide"
+    label="ด้านยาวสูงสุด"
+    value="0"
+    hint="ย่อเฉพาะรูปที่ใหญ่กว่าค่านี้ โดยรักษาสัดส่วน"
+    options={[
+      { value: '0', label: 'ไม่ย่อขนาดภาพ' },
+      { value: '3840', label: '3840 px (4K)' },
+      { value: '2560', label: '2560 px' },
+      { value: '1920', label: '1920 px (Full HD)' },
+      { value: '1280', label: '1280 px' },
+      { value: '800', label: '800 px' },
+    ]}
+  />
+</FileTool>
+
+<script>
+  import { mountFileTool } from '@/lib/file-tool';
+  import { runImageBatch } from '@/lib/image-batch';
+  import { RULES, parseSettings, plan } from './logic';
+
+  const root = document.getElementById('image-compressor-tool');
+  if (root) {
+    mountFileTool({
+      root,
+      rules: RULES,
+      validate: (values) => {
+        const parsed = parseSettings(values);
+        return parsed.ok ? {} : parsed.errors;
+      },
+      run: (entries, values, ctx) => {
+        const parsed = parseSettings(values);
+        if (!parsed.ok) throw new Error('ค่าตั้งค่าไม่ถูกต้อง');
+        return runImageBatch(entries, ctx, {
+          plan: (input) => plan(parsed.settings, input),
+          suffix: '-compressed',
+          warnIfLarger: true,
+        });
+      },
+    });
+  }
+</script>

@@ -8,7 +8,20 @@
 
 import type { Locale } from '@/i18n/ui';
 
-export const CATEGORY_IDS = ['calculator', 'finance', 'converter', 'daily'] as const;
+/** หมวดหลัก 11 หมวด — หมวดที่ยังไม่มีเครื่องมือจะไม่ถูกสร้างเป็นหน้าเว็บและไม่แสดงในเมนู */
+export const CATEGORY_IDS = [
+  'calculator',
+  'pdf',
+  'image',
+  'text',
+  'generator',
+  'student',
+  'developer',
+  'business',
+  'seo',
+  'design',
+  'everyday',
+] as const;
 export type CategoryId = (typeof CATEGORY_IDS)[number];
 
 export type IconName =
@@ -34,7 +47,28 @@ export type IconName =
   | 'chevron-right'
   | 'shield'
   | 'zap'
-  | 'smartphone';
+  | 'smartphone'
+  | 'image'
+  | 'file'
+  | 'layers'
+  | 'minimize'
+  | 'maximize'
+  | 'repeat'
+  | 'type'
+  | 'qr'
+  | 'graduation'
+  | 'code'
+  | 'briefcase'
+  | 'globe'
+  | 'palette'
+  | 'clock'
+  | 'star'
+  | 'history'
+  | 'upload'
+  | 'download'
+  | 'trash'
+  | 'arrow-up'
+  | 'arrow-down';
 
 export interface Category {
   id: CategoryId;

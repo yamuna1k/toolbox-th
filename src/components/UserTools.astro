@@ -1,0 +1,154 @@
+---
+/**
+ * "เครื่องมือของคุณ" บนหน้าแรก — รายการโปรดและเปิดใช้ล่าสุดจาก localStorage
+ * HTML เริ่มต้นซ่อนไว้ (ผู้ใช้ใหม่/ปิด JavaScript จะไม่เห็นส่วนว่าง)
+ * ข้อมูลชื่อเครื่องมือฝังเป็น JSON ขนาดเล็ก แล้วสร้างลิงก์ด้วย textContent (ไม่มี innerHTML)
+ */
+import { t } from '@/i18n/ui';
+import { getToolContent, toolPath, tools } from '@/tools/registry';
+
+const index = Object.fromEntries(tools.map((tool) => [tool.slug, { name: getToolContent(tool).name, path: toolPath(tool) }]));
+---
+
+<section class="section container user-tools" aria-labelledby="user-tools-title" data-user-tools hidden>
+  <div class="section__head">
+    <div>
+      <h2 id="user-tools-title">เครื่องมือของคุณ</h2>
+      <p>บันทึกไว้ในเบราว์เซอร์นี้เท่านั้น ไม่ได้ส่งไปที่เซิร์ฟเวอร์</p>
+    </div>
+  </div>
+  <div class="user-tools__grid">
+    <div class="user-tools__block" data-block="favorites" hidden>
+      <div class="user-tools__head">
+        <h3>{t('user.favorites')}</h3>
+        <button type="button" class="btn btn--ghost user-tools__clear" data-clear="favorites">ล้างรายการ</button>
+      </div>
+      <ul class="user-tools__list" data-list="favorites"></ul>
+    </div>
+    <div class="user-tools__block" data-block="recent" hidden>
+      <div class="user-tools__head">
+        <h3>{t('user.recent')}</h3>
+        <button type="button" class="btn btn--ghost user-tools__clear" data-clear="recent">ล้างประวัติ</button>
+      </div>
+      <ul class="user-tools__list" data-list="recent"></ul>
+    </div>
+  </div>
+  <script type="application/json" data-tool-index set:html={JSON.stringify(index).replace(/</g, '\\u003c')} />
+</section>
+
+<style>
+  .user-tools[hidden],
+  .user-tools__block[hidden] {
+    display: none;
+  }
+  .user-tools__grid {
+    display: grid;
+    gap: var(--space-4);
+  }
+  @media (min-width: 48rem) {
+    .user-tools__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .user-tools__block {
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+  .user-tools__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .user-tools__head h3 {
+    font-size: var(--text-base);
+  }
+  .user-tools__clear {
+    min-height: 2.25rem;
+    padding-inline: var(--space-3);
+    font-size: var(--text-sm);
+  }
+  .user-tools__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+    padding: 0;
+    list-style: none;
+  }
+  .user-tools__list :global(a) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-full);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .user-tools__list :global(a:hover) {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+  }
+</style>
+
+<script>
+  import { CHANGE_EVENT, FAVORITES_KEY, MAX_FAVORITES, MAX_RECENT, RECENT_KEY, readList, writeList } from '@/lib/user-tools';
+
+  const root = document.querySelector<HTMLElement>('[data-user-tools]');
+  const dataEl = root?.querySelector('[data-tool-index]');
+  if (root && dataEl) {
+    let index: Record<string, { name: string; path: string }> = {};
+    try {
+      index = JSON.parse(dataEl.textContent ?? '{}');
+    } catch {
+      /* ข้อมูลเสีย — ไม่แสดงส่วนนี้ */
+    }
+    const valid = new Set(Object.keys(index));
+    const lists = {
+      favorites: { key: FAVORITES_KEY, max: MAX_FAVORITES },
+      recent: { key: RECENT_KEY, max: MAX_RECENT },
+    } as const;
+
+    const render = () => {
+      let any = false;
+      for (const [name, cfg] of Object.entries(lists)) {
+        const slugs = readList(cfg.key, valid, cfg.max);
+        const block = root.querySelector<HTMLElement>(`[data-block="${name}"]`);
+        const ul = root.querySelector<HTMLElement>(`[data-list="${name}"]`);
+        if (!block || !ul) continue;
+        ul.replaceChildren(
+          ...slugs.map((slug) => {
+            const li = document.createElement('li');
+            const a = document.createElement('a');
+            a.href = index[slug]!.path;
+            a.textContent = index[slug]!.name;
+            li.append(a);
+            return li;
+          }),
+        );
+        block.hidden = slugs.length === 0;
+        any ||= slugs.length > 0;
+      }
+      root.hidden = !any;
+    };
+
+    root.addEventListener('click', (event) => {
+      const button = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-clear]');
+      const name = button?.dataset['clear'] as keyof typeof lists | undefined;
+      if (!name || !(name in lists)) return;
+      writeList(lists[name].key, []);
+      render();
+      // ปุ่มที่กดหายไปพร้อมรายการ → ย้าย Focus ไปปุ่มของอีกรายการ (ถ้ายังมี) ไม่ให้ Focus หลุด
+      if (!root.hidden) root.querySelector<HTMLElement>('.user-tools__block:not([hidden]) [data-clear]')?.focus();
+      else document.querySelector<HTMLElement>('[data-search-input]')?.focus();
+    });
+    window.addEventListener('storage', render);
+    window.addEventListener(CHANGE_EVENT, render);
+    render();
+  }
+</script>

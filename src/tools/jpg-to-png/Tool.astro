@@ -1,0 +1,23 @@
+---
+import FileTool from '@/components/tool/FileTool.astro';
+---
+
+<FileTool
+  id="jpg-to-png-tool"
+  accept="image/jpeg,.jpg,.jpeg"
+  multiple
+  pickLabel="เลือกไฟล์ JPG"
+  hint="ไฟล์ JPG/JPEG สูงสุด 20 ไฟล์ ไฟล์ละไม่เกิน 30 MB"
+  runLabel="แปลงเป็น PNG"
+/>
+
+<script>
+  import { mountFileTool } from '@/lib/file-tool';
+  import { runImageBatch } from '@/lib/image-batch';
+  import { RULES, plan } from './logic';
+
+  const root = document.getElementById('jpg-to-png-tool');
+  if (root) {
+    mountFileTool({ root, rules: RULES, run: (entries, _values, ctx) => runImageBatch(entries, ctx, { plan, suffix: '' }) });
+  }
+</script>

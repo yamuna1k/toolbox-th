@@ -19,7 +19,7 @@ const Heading = headingLevel;
 const searchText = toolSearchText(tool);
 ---
 
-<article class="tool-card card" data-tool-card data-search={searchText} data-category={tool.category}>
+<article class="tool-card card" data-tool-card data-slug={tool.slug} data-search={searchText} data-category={tool.category}>
   <span class="tool-card__icon" aria-hidden="true"><Icon name={tool.icon} size={22} /></span>
   <div class="tool-card__body">
     <Heading class="tool-card__title">

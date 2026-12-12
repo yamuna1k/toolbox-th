@@ -13,7 +13,7 @@ import Icon from '@/components/Icon.astro';
 import FaqList from '@/components/FaqList.astro';
 import { t } from '@/i18n/ui';
 import { breadcrumbSchema, faqSchema, webApplicationSchema, type Crumb } from '@/lib/seo';
-import { categoryPath, getRelatedTools, getToolContent, toolCategory, toolPath } from '@/tools/registry';
+import { applicationCategory, categoryPath, getRelatedTools, getToolContent, toolCategory, toolPath, tools } from '@/tools/registry';
 import type { Tool } from '@/tools/types';
 
 interface Props {
@@ -39,7 +39,7 @@ const jsonLd = [
     name: content.name,
     description: content.description,
     path,
-    category: tool.category === 'finance' ? 'FinanceApplication' : 'UtilitiesApplication',
+    category: applicationCategory(tool),
     datePublished: tool.added,
     dateModified: tool.updated,
     image: ogImage,
@@ -48,6 +48,7 @@ const jsonLd = [
   faqSchema(content.faq),
 ];
 
+const allSlugs = tools.map((item) => item.slug);
 const updated = new Date(`${tool.updated}T00:00:00Z`);
 const updatedText = updated.toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 ---
@@ -60,6 +61,19 @@ const updatedText = updated.toLocaleDateString('th-TH', { year: 'numeric', month
       <h1>{content.name}</h1>
       <p class="tool-page__lead">{content.summary}</p>
       <p class="tool-page__privacy"><Icon name="shield" size={16} /> {t('tool.privacyNote')}</p>
+      <button
+        type="button"
+        class="btn btn--secondary fav-btn"
+        data-fav-toggle
+        data-slug={tool.slug}
+        data-valid={JSON.stringify(allSlugs)}
+        aria-pressed="false"
+        hidden
+      >
+        <Icon name="star" size={18} />
+        <span data-fav-label>{t('fav.add')}</span>
+      </button>
+      <p class="sr-only" role="status" aria-live="polite" data-fav-status></p>
     </header>
 
     <section class="tool-page__app card" aria-label={content.name}>
@@ -170,6 +184,21 @@ const updatedText = updated.toLocaleDateString('th-TH', { year: 'numeric', month
       padding: var(--space-8);
     }
   }
+  .fav-btn {
+    margin-top: var(--space-4);
+    min-height: 2.5rem;
+    font-size: var(--text-sm);
+  }
+  .fav-btn[hidden] {
+    display: none;
+  }
+  .fav-btn[aria-pressed='true'] {
+    border-color: var(--color-warning-border, #d97706);
+  }
+  .fav-btn[aria-pressed='true'] :global(svg) {
+    fill: #f59e0b;
+    stroke: #b45309;
+  }
   .tool-page__noscript {
     margin-bottom: var(--space-4);
     padding: var(--space-3) var(--space-4);
@@ -196,3 +225,60 @@ const updatedText = updated.toLocaleDateString('th-TH', { year: 'numeric', month
     font-size: var(--text-sm);
   }
 </style>
+
+<script>
+  import {
+    CHANGE_EVENT,
+    FAVORITES_KEY,
+    MAX_FAVORITES,
+    MAX_RECENT,
+    RECENT_KEY,
+    pushRecent,
+    readList,
+    toggleSlug,
+    writeList,
+  } from '@/lib/user-tools';
+
+  const button = document.querySelector<HTMLButtonElement>('[data-fav-toggle]');
+  const label = button?.querySelector<HTMLElement>('[data-fav-label]');
+  const status = document.querySelector<HTMLElement>('[data-fav-status]');
+  const slug = button?.dataset['slug'];
+
+  if (button && slug) {
+    let valid: Set<string>;
+    try {
+      valid = new Set(JSON.parse(button.dataset['valid'] ?? '[]') as string[]);
+    } catch {
+      valid = new Set([slug]);
+    }
+
+    // บันทึกว่าเปิดเครื่องมือนี้ล่าสุด (เฉพาะในเบราว์เซอร์นี้)
+    writeList(RECENT_KEY, pushRecent(readList(RECENT_KEY, valid, MAX_RECENT), slug));
+
+    const render = () => {
+      const on = readList(FAVORITES_KEY, valid, MAX_FAVORITES).includes(slug);
+      button.setAttribute('aria-pressed', String(on));
+      if (label) label.textContent = on ? 'อยู่ในรายการโปรดแล้ว' : 'บันทึกเป็นรายการโปรด';
+    };
+
+    button.addEventListener('click', () => {
+      const next = toggleSlug(readList(FAVORITES_KEY, valid, MAX_FAVORITES), slug);
+      const saved = writeList(FAVORITES_KEY, next);
+      render();
+      if (status) {
+        status.textContent = !saved
+          ? 'บันทึกไม่ได้ เบราว์เซอร์อาจปิดการเก็บข้อมูลในเครื่องไว้'
+          : next.includes(slug)
+            ? 'เพิ่มในรายการโปรดแล้ว'
+            : 'นำออกจากรายการโปรดแล้ว';
+      }
+      window.dispatchEvent(new Event(CHANGE_EVENT));
+    });
+
+    window.addEventListener('storage', (event) => {
+      if (event.key === FAVORITES_KEY) render();
+    });
+    render();
+    button.hidden = false;
+  }
+</script>

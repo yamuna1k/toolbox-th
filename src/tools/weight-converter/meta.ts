@@ -2,7 +2,7 @@ import type { Tool } from '../types';
 
 const tool: Tool = {
   slug: 'weight-converter',
-  category: 'converter',
+  category: 'calculator',
   icon: 'scale',
   added: '2026-12-12',
   updated: '2026-12-12',

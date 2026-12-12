@@ -11,12 +11,12 @@ import CategoryCard from '@/components/CategoryCard.astro';
 import ToolCard from '@/components/ToolCard.astro';
 import EmptyState from '@/components/EmptyState.astro';
 import SearchBox from '@/components/SearchBox.astro';
+import UserTools from '@/components/UserTools.astro';
 import Icon from '@/components/Icon.astro';
 import { SITE } from '@/config/site';
 import { t } from '@/i18n/ui';
-import { categories } from '@/tools/categories';
 import { popular } from '@/tools/popular';
-import { categoryPath, getFeaturedTools, getPopularTools, getRecentTools, tools } from '@/tools/registry';
+import { getActiveCategories, categoryPath, getFeaturedTools, getPopularTools, getRecentTools, tools } from '@/tools/registry';
 
 const featured = getFeaturedTools().slice(0, 6);
 const popularTools = getPopularTools(6);
@@ -25,7 +25,7 @@ const hasTools = tools.length > 0;
 
 const highlights = [
   { icon: 'zap', title: 'ใช้ได้ทันที', text: 'ไม่ต้องสมัครสมาชิก ไม่ต้องติดตั้งโปรแกรม' },
-  { icon: 'shield', title: 'ข้อมูลอยู่ในเครื่องคุณ', text: 'คำนวณบนเบราว์เซอร์ ไม่ส่งข้อมูลไปเซิร์ฟเวอร์' },
+  { icon: 'shield', title: 'ข้อมูลอยู่ในเครื่องคุณ', text: 'ประมวลผลบนเบราว์เซอร์ ไฟล์และข้อมูลไม่ถูกอัปโหลด' },
   { icon: 'smartphone', title: 'ใช้ง่ายบนมือถือ', text: 'ออกแบบสำหรับจอเล็กเป็นอันดับแรก' },
 ] as const;
 ---
@@ -35,7 +35,7 @@ const highlights = [
     <div class="container">
       <h1>{SITE.name}{' '}<span class="hero__sub">{SITE.tagline}</span></h1>
       <p class="hero__lead">
-        รวมเครื่องมือคำนวณและแปลงหน่วยที่ใช้บ่อยในชีวิตประจำวันและการค้าขาย ใช้งานฟรีบนมือถือและคอมพิวเตอร์
+        รวมเครื่องมือที่ใช้บ่อย ทั้งจัดการไฟล์ PDF และรูปภาพ เครื่องคิดเลข และเครื่องมือสำหรับร้านค้า ใช้งานฟรีบนมือถือและคอมพิวเตอร์ ไฟล์และข้อมูลไม่ออกจากเครื่องคุณ
       </p>
 
       <div class="hero__search">
@@ -44,7 +44,7 @@ const highlights = [
 
       <ul class="hero__cats" aria-label={t('nav.categories')}>
         {
-          categories.map((category) => (
+          getActiveCategories().map((category) => (
             <li>
               <a href={categoryPath(category)}>
                 <Icon name={category.icon} size={16} />
@@ -56,6 +56,8 @@ const highlights = [
       </ul>
     </div>
   </section>
+
+  <UserTools />
 
   {
     featured.length > 0 && (
@@ -86,7 +88,7 @@ const highlights = [
     </div>
     <ul class="card-grid category-grid">
       {
-        categories.map((category) => (
+        getActiveCategories().map((category) => (
           <li>
             <CategoryCard category={category} />
           </li>

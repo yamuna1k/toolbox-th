@@ -2,7 +2,7 @@ import type { Tool } from '../types';
 
 const tool: Tool = {
   slug: 'cost-per-unit-calculator',
-  category: 'finance',
+  category: 'business',
   icon: 'box',
   added: '2026-12-12',
   updated: '2026-12-12',
