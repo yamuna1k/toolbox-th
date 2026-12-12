@@ -56,6 +56,20 @@ export const ADS = {
   showPlaceholders: env.DEV && clean(env.PUBLIC_SHOW_AD_PLACEHOLDERS) === 'true',
 } as const;
 
+/**
+ * รหัสยืนยันเจ้าของเว็บของ Google Search Console (วิธี "แท็ก HTML")
+ * รับได้ทั้งค่า content อย่างเดียว หรือวางทั้งแท็ก <meta ...> มาก็ได้ ระบบดึงเฉพาะรหัสออกมา
+ */
+export function parseSiteVerification(value: string | undefined): string | null {
+  const raw = clean(value);
+  const token = raw.match(/content=["']([^"']+)["']/)?.[1] ?? raw;
+  return /^[A-Za-z0-9_-]{20,100}$/.test(token) ? token : null;
+}
+
+export const SEARCH_CONSOLE = {
+  googleVerification: parseSiteVerification(env.PUBLIC_GOOGLE_SITE_VERIFICATION),
+} as const;
+
 const gaId = clean(env.PUBLIC_GA_ID);
 
 export const ANALYTICS = {

@@ -92,7 +92,11 @@ GitHub → Settings → Branches → **Add branch ruleset** สำหรับ `
 - [ ] `https://<โดเมน>/sitemap.xml` และ `/robots.txt` แสดง URL โดเมนจริง (ไม่ใช่ค่าเริ่มต้น)
 - [ ] ดู Source ของหน้าเครื่องมือ: `<link rel="canonical">` และ `og:image` ชี้โดเมนจริง
 - [ ] ทดสอบแชร์ลิงก์เครื่องมือใน LINE / Facebook ว่าภาพตัวอย่างขึ้น (Facebook ใช้ https://developers.facebook.com/tools/debug/ ล้าง cache ได้)
-- [ ] ส่ง Sitemap ใน [Google Search Console](https://search.google.com/search-console) (ฟรี)
+- [ ] ส่ง Sitemap ใน [Google Search Console](https://search.google.com/search-console) (ฟรี):
+  1. เพิ่ม Property แบบ **URL prefix** = URL หน้าแรก (เช่น `https://toolbox-th.toolboxth.workers.dev/`) — ไม่ใช่ URL ของ sitemap
+  2. ยืนยันด้วย **แท็ก HTML**: คัดลอกแท็ก `<meta name="google-site-verification" ...>` ไปใส่ Build variable `PUBLIC_GOOGLE_SITE_VERIFICATION` แล้ว Build ใหม่ จากนั้นกดยืนยัน
+     (ไม่ใช้วิธีไฟล์ HTML เพราะ Cloudflare redirect `/xxx.html` → `/xxx` ทำให้ยืนยันไม่ผ่าน)
+  3. เมนู **Sitemaps** → ใส่ `sitemap.xml` → ส่ง
 
 ## การทำงานประจำวัน
 

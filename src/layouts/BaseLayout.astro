@@ -7,7 +7,7 @@ import Seo, { type SeoProps } from '@/components/Seo.astro';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
 import AdSlot from '@/components/AdSlot.astro';
-import { ADS, ANALYTICS, SITE } from '@/config/site';
+import { ADS, ANALYTICS, SEARCH_CONSOLE, SITE } from '@/config/site';
 import { t } from '@/i18n/ui';
 import { websiteSchema } from '@/lib/seo';
 
@@ -34,6 +34,7 @@ const adsActive = ads && ADS.enabled;
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="sitemap" href="/sitemap.xml" />
+    {SEARCH_CONSOLE.googleVerification && <meta name="google-site-verification" content={SEARCH_CONSOLE.googleVerification} />}
 
     {/* ตั้งธีมก่อนแสดงผล กันหน้าจอกะพริบ (FOUC) */}
     <script is:inline>
