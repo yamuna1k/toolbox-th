@@ -142,6 +142,7 @@ const keys: { label: string; value: string; kind?: 'op' | 'fn' | 'eq'; aria?: st
 
 <script>
   import { evaluate, formatResult, normalizeExpression, toInputValue } from './logic';
+  import { emitToolResult } from '@/lib/analytics';
 
   const form = document.getElementById('calculator-form') as HTMLFormElement | null;
   const input = document.getElementById('calc-input') as HTMLInputElement | null;
@@ -195,6 +196,7 @@ const keys: { label: string; value: string; kind?: 'op' | 'fn' | 'eq'; aria?: st
       input.value = toInputValue(result.value);
       announce.textContent = `ผลลัพธ์ ${formatResult(result.value)}`;
       justEvaluated = true;
+      emitToolResult('calculation');
     };
 
     form.addEventListener('submit', (event) => {

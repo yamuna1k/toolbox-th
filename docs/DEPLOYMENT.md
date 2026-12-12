@@ -113,9 +113,32 @@ GitHub → Settings → Branches → **Add branch ruleset** สำหรับ `
 2. แก้ `PUBLIC_SITE_URL` เป็นโดเมนใหม่ แล้ว Deploy ใหม่
 3. เพิ่มโดเมนใหม่ใน Google Search Console และส่ง Sitemap อีกครั้ง
 
-## ก่อนเปิดโฆษณา / Analytics
+## Google Analytics 4
 
-ตั้งค่า `PUBLIC_ADSENSE_*` / `PUBLIC_GA_ID` ใน Environment variables ของ Cloudflare **หลังจาก**:
+เปิดใช้แล้ว: Measurement ID อยู่ใน `DEFAULT_GA_ID` (`src/config/site.ts`) — ตั้ง Build variable `PUBLIC_GA_ID` เพื่อเปลี่ยน หรือ `off` เพื่อปิด
+GA โหลดเฉพาะเมื่อเปิดจากโดเมนของ `PUBLIC_SITE_URL` (Build ทดสอบในเครื่องจึงไม่ถูกนับ) และโหลดครั้งเดียวต่อหน้า
+
+Event ที่ส่ง (ไม่มีค่าที่ผู้ใช้กรอก — `src/lib/analytics.ts` ทิ้งพารามิเตอร์ที่ไม่อยู่ในรายการ):
+
+| Event | เมื่อไร | พารามิเตอร์ |
+| --- | --- | --- |
+| `tool_view` | เปิดหน้าเครื่องมือ | `tool_slug`, `tool_category` |
+| `tool_use` | พิมพ์/แตะ/เลือกไฟล์ในเครื่องมือครั้งแรก (1 ครั้งต่อการเปิดหน้า) | + `interaction` (input, click, file) |
+| `tool_result` | ได้ผลลัพธ์หลังเริ่มใช้งาน (1 ครั้งต่อการเปิดหน้า) | + `result_type` (calculation, file, code, text, comparison) |
+| `search` | หยุดพิมพ์ในช่องค้นหาของ `/tools/` 1.2 วินาที หรือเปิดลิงก์ค้นหา | `search_term` (ตัดให้สั้น, ไม่มีอีเมล, ตัวเลข ≥5 หลักเป็น #), `results_count` |
+
+คำค้นหาใน URL ของ `/tools/` อยู่หลัง `#` (`/tools/#q=pdf`) ซึ่งไม่ถูกส่งให้ GA — ลิงก์เดิมแบบ `?q=` ยังใช้ได้ (ถูกย้ายไปหลัง # ก่อน GA ทำงาน)
+
+**ตั้งค่าใน GA (ครั้งเดียว):**
+1. Admin → Custom definitions → สร้าง Custom dimension (Event scope): `tool_slug`, `tool_category`, `interaction`, `result_type` — เพื่อดูแยกตามเครื่องมือในรายงาน
+2. Admin → Data streams → เว็บ → Enhanced measurement: ปิด **Site search** (เว็บส่ง `search` เองแล้ว) และ **Page changes based on browser history events**
+3. Admin → Data streams → เว็บ → Redact data: เปิด Email และใส่ query parameter `q` (กันอีกชั้น)
+
+ตรวจว่าทำงาน: เปิดเว็บจริงบนมือถือ → GA → Reports → **Realtime** ควรเห็นผู้ใช้ และ Event `tool_view` ภายใน 1 นาที
+
+## ก่อนเปิดโฆษณา
+
+ตั้งค่า `PUBLIC_ADSENSE_*` ใน Environment variables ของ Cloudflare **หลังจาก**:
 1. บัญชี AdSense ได้รับอนุมัติแล้ว (ใช้ Publisher ID จริงเท่านั้น — ระบบไม่ยอมรับรูปแบบที่ผิด)
 2. มีระบบขอความยินยอมคุกกี้ตาม PDPA (เช่น Google Privacy & messaging ใน AdSense ซึ่งฟรี)
 3. ตรวจทานหน้า `/privacy/` ให้ตรงกับบริการที่เปิดใช้จริง

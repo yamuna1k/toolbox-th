@@ -141,6 +141,7 @@ const stats = [
 <script>
   import { analyzeText, type TextStats } from './logic';
   import { formatBytes } from '@/lib/files';
+  import { emitToolResult } from '@/lib/analytics';
 
   const root = document.getElementById('word-counter-tool');
   const textarea = root?.querySelector<HTMLTextAreaElement>('#wc-text');
@@ -160,6 +161,7 @@ const stats = [
     function render() {
       const stats = analyzeText(textarea!.value);
       latest = stats;
+      if (stats.characters > 0) emitToolResult('text');
       root!.querySelectorAll<HTMLElement>('[data-stat]').forEach((el) => {
         const key = el.dataset['stat'] as keyof TextStats;
         el.textContent = format(key, stats[key] as number);

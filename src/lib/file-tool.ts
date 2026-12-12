@@ -10,6 +10,7 @@ import { checkFiles, formatBytes, KIND_LABEL, moveItem, type FileKind, type File
 import { el, mountDropzone, readKind, showFieldErrors, UrlBag, bindRangeOutputs } from './file-ui';
 import type { RawValues } from './tool-output';
 import { readValues } from './tool-ui';
+import { emitToolResult } from './analytics';
 
 export interface QueueEntry {
   id: number;
@@ -216,6 +217,7 @@ export function mountFileTool(config: FileToolConfig) {
         urls,
       });
       if (progress) progress.textContent = summary;
+      if (results.querySelector('a[download]')) emitToolResult('file');
     } catch (error) {
       if (progress) progress.textContent = '';
       showErrors([(error as Error).message || 'เกิดข้อผิดพลาดที่ไม่คาดคิด']);

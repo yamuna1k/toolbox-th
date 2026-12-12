@@ -207,6 +207,7 @@ import { MAX_CHARS } from './logic';
 
 <script>
   import { checkInput, collapseUnchanged, diffText, type DiffLine, type DiffResult } from './logic';
+  import { emitToolResult } from '@/lib/analytics';
 
   const root = document.getElementById('text-diff-tool');
   const form = root?.querySelector<HTMLFormElement>('[data-td-form]');
@@ -305,6 +306,7 @@ import { MAX_CHARS } from './logic';
           (result.approximate ? ' — ข้อความต่างกันมาก จึงแสดงช่วงที่ต่างทั้งก้อน' : '');
       render(result);
       resultPanel.hidden = false;
+      emitToolResult('comparison');
     }
 
     form.addEventListener('submit', (event) => {

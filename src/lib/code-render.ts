@@ -2,6 +2,7 @@
  * วาด QR Code / บาร์โค้ด (Browser only) เป็น SVG สำหรับแสดงผลและดาวน์โหลด และ PNG ผ่าน Canvas
  * รูปทรงทั้งหมดมาจาก SVG path เดียว (หน่วย "ช่อง") จึงคมชัดทุกขนาด
  */
+import { emitToolResult } from './analytics';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -144,6 +145,7 @@ export function mountCodeOutput(root: HTMLElement, pngWidth: () => number) {
       info.replaceChildren(...next.info.map((text) => Object.assign(document.createElement('li'), { textContent: text })));
       warning.hidden = !next.warning;
       warning.textContent = next.warning ?? '';
+      emitToolResult('code');
     },
   };
 }

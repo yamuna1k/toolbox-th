@@ -63,18 +63,50 @@ const adsActive = ads && ADS.enabled;
     }
 
     {
+      /*
+       * Google Analytics 4 — โหลดครั้งเดียวต่อหน้า (กันซ้ำด้วย window.__toolboxGa) และเฉพาะโดเมนจริง
+       * page_location ตัด query string ออก (เช่น ?q= คำค้นหา) เหลือเฉพาะ utm_* และ category
+       * ปิด Google signals / การปรับโฆษณาตามบุคคลจาก Analytics
+       */
       ANALYTICS.gaId && (
-        <>
-          <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${ANALYTICS.gaId}`} />
-          <script is:inline define:vars={{ gaId: ANALYTICS.gaId }}>
+        <script is:inline define:vars={{ gaId: ANALYTICS.gaId, gaHost: ANALYTICS.host }}>
+          (function () {
+            if (window.__toolboxGa || location.hostname !== gaHost) return;
+            window.__toolboxGa = true;
+            // ย้ายคำค้นหา ?q= ไปไว้หลัง # ก่อน GA เริ่มทำงาน — ส่วนหลัง # ไม่ถูกส่งให้ GA และไม่อยู่ใน Referer
+            try {
+              var u = new URL(location.href);
+              if (u.searchParams.has('q')) {
+                var q = (u.searchParams.get('q') || '').slice(0, 80);
+                u.searchParams.delete('q');
+                if (q.trim() && !u.hash) u.hash = 'q=' + encodeURIComponent(q);
+                history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+              }
+            } catch (e) {}
             window.dataLayer = window.dataLayer || [];
-            function gtag() {
+            window.gtag = function () {
               window.dataLayer.push(arguments);
-            }
-            gtag('js', new Date());
-            gtag('config', gaId);
-          </script>
-        </>
+            };
+            var keep = [];
+            try {
+              new URLSearchParams(location.search).forEach(function (value, key) {
+                if (/^utm_[a-z_]{1,20}$/.test(key) || (key === 'category' && /^[a-z-]{1,30}$/.test(value))) {
+                  keep.push(encodeURIComponent(key) + '=' + encodeURIComponent(value.slice(0, 100)));
+                }
+              });
+            } catch (e) {}
+            window.gtag('js', new Date());
+            window.gtag('config', gaId, {
+              page_location: location.origin + location.pathname + (keep.length ? '?' + keep.join('&') : ''),
+              allow_google_signals: false,
+              allow_ad_personalization_signals: false,
+            });
+            var s = document.createElement('script');
+            s.async = true;
+            s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(gaId);
+            document.head.appendChild(s);
+          })();
+        </script>
       )
     }
 

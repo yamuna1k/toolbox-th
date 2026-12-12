@@ -153,6 +153,11 @@ public/
 `/sitemap.xml` และ `/robots.txt` สร้างจาก Registry ทุกครั้งที่ Build (`lib/sitemap.ts`)
 หน้าหมวดที่ยังไม่มีเครื่องมือตั้ง `noindex` และไม่อยู่ใน Sitemap — `validate-dist.mjs` ตรวจให้ว่า Sitemap กับ noindex สอดคล้องกัน
 
+## Analytics
+
+GA4 โหลดใน `BaseLayout` ครั้งเดียว เฉพาะโดเมนจริง Event อยู่ใน `lib/analytics.ts` (รายละเอียดและการตั้งค่า GA: [DEPLOYMENT.md](DEPLOYMENT.md#google-analytics-4))
+เครื่องมือแจ้งว่า "ได้ผลลัพธ์" ผ่าน `emitToolResult()` (มีใน `tool-ui`, `file-tool`, `code-render` แล้ว) — เครื่องมือแบบเขียน UI เองต้องเรียกเองเมื่อแสดงผลสำเร็จ
+
 ## โฆษณา
 
 `AdSlot` แสดงโฆษณาเฉพาะเมื่อ **ทั้งสอง** เงื่อนไขเป็นจริง: Production build และ `PUBLIC_ADSENSE_CLIENT` อยู่ในรูปแบบ `ca-pub-` + 16 หลัก พร้อม Slot ID ของตำแหน่งนั้น

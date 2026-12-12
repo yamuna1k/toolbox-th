@@ -207,6 +207,11 @@ const summary =
 <script>
   import { matchesQuery } from '@/lib/search';
   import { FAVORITES_KEY, MAX_FAVORITES, readList } from '@/lib/user-tools';
+  import { createSearchTracker } from '@/lib/analytics';
+
+  // Analytics: search (หลังหยุดพิมพ์ / เปิดลิงก์ที่มี ?q=) — ส่งคำค้นที่ตัดให้สั้นและจำนวนผลลัพธ์
+  const trackSearch = createSearchTracker();
+  let firstApply = true;
 
   const form = document.querySelector<HTMLFormElement>('[data-search-form]');
   const input = document.querySelector<HTMLInputElement>('[data-search-input]');
@@ -225,16 +230,27 @@ const summary =
   if (favChip) favChip.hidden = favorites.size === 0;
 
   const params = new URLSearchParams(location.search);
-  let query = (params.get('q') ?? '').slice(0, 80);
+  /** คำค้นหาอยู่หลัง # (#q=...) เพื่อไม่ให้ถูกส่งไปกับ Analytics/Referer — ยังรับลิงก์เดิมแบบ ?q= ได้ */
+  function hashQuery(): string | null {
+    const match = location.hash.match(/^#q=(.*)$/);
+    if (!match) return null;
+    try {
+      return decodeURIComponent(match[1] ?? '');
+    } catch {
+      return '';
+    }
+  }
+  let query = (params.get('q') ?? hashQuery() ?? '').slice(0, 80);
   let category = params.get('category') ?? 'all';
   if (!validCategories.has(category) || (category === 'favorites' && favorites.size === 0)) category = 'all';
 
   function syncUrl() {
     const next = new URLSearchParams();
-    if (query.trim()) next.set('q', query.trim());
     if (category !== 'all') next.set('category', category);
     const search = next.toString();
-    history.replaceState(null, '', `${location.pathname}${search ? `?${search}` : ''}${location.hash}`);
+    const otherHash = location.hash.startsWith('#q=') ? '' : location.hash;
+    const hash = query.trim() ? `#q=${encodeURIComponent(query.trim())}` : otherHash;
+    history.replaceState(null, '', `${location.pathname}${search ? `?${search}` : ''}${hash}`);
   }
 
   function apply() {
@@ -259,6 +275,8 @@ const summary =
     if (status) status.textContent = filtering && items.length > 0 ? `พบ ${visible} เครื่องมือ` : '';
     if (empty) empty.hidden = !(filtering && visible === 0 && items.length > 0);
     syncUrl();
+    if (query.trim()) trackSearch(query, visible, firstApply);
+    firstApply = false;
   }
 
   if (input) {

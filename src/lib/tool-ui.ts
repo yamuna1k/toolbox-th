@@ -4,6 +4,7 @@
  * แสดงผลด้วย textContent เท่านั้น (ไม่มี innerHTML → ไม่มีความเสี่ยง XSS)
  */
 import type { RawValues, ToolOutput } from './tool-output';
+import { emitToolResult } from './analytics';
 
 export function readValues(form: HTMLFormElement): RawValues {
   const values: RawValues = {};
@@ -132,6 +133,7 @@ export function mountToolForm(form: HTMLFormElement, solve: (values: RawValues) 
       const main = output.rows.find((r) => r.strong) ?? output.rows[0];
       announce.textContent = main ? `${main.label} ${main.value}` : '';
     }
+    emitToolResult('calculation');
   }
 
   function run(trigger: 'submit' | 'live') {

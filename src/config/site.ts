@@ -70,8 +70,25 @@ export const SEARCH_CONSOLE = {
   googleVerification: parseSiteVerification(env.PUBLIC_GOOGLE_SITE_VERIFICATION),
 } as const;
 
-const gaId = clean(env.PUBLIC_GA_ID);
+/** Measurement ID ของ GA4 ที่เจ้าของเว็บให้มา (ไม่ใช่ความลับ — อยู่ในหน้าเว็บอยู่แล้ว) */
+export const DEFAULT_GA_ID = 'G-6602TEWY2R';
 
+/**
+ * เลือก Measurement ID: PUBLIC_GA_ID ใช้แทนค่าเริ่มต้นได้, "off" = ปิด Analytics
+ * รูปแบบไม่ถูกต้อง = ปิด (ไม่เดา ID)
+ */
+export function resolveGaId(value: string | undefined, fallback = DEFAULT_GA_ID): string | null {
+  const v = clean(value);
+  if (v.toLowerCase() === 'off') return null;
+  const id = v || fallback;
+  return GA_ID_PATTERN.test(id) ? id : null;
+}
+
+/**
+ * Analytics โหลดเฉพาะ Production build และเฉพาะเมื่อเปิดจากโดเมนของ SITE.url
+ * (Build ที่ทดสอบในเครื่อง หรือ Preview บนโดเมนอื่น จึงไม่ถูกนับปนกับผู้ใช้จริง)
+ */
 export const ANALYTICS = {
-  gaId: env.PROD && GA_ID_PATTERN.test(gaId) ? gaId : null,
+  gaId: env.PROD ? resolveGaId(env.PUBLIC_GA_ID) : null,
+  host: new URL(SITE.url).hostname,
 } as const;

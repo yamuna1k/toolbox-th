@@ -76,7 +76,7 @@ const updatedText = updated.toLocaleDateString('th-TH', { year: 'numeric', month
       <p class="sr-only" role="status" aria-live="polite" data-fav-status></p>
     </header>
 
-    <section class="tool-page__app card" aria-label={content.name}>
+    <section class="tool-page__app card" aria-label={content.name} data-tool-app data-tool-slug={tool.slug} data-tool-category={tool.category}>
       <noscript>
         <p class="tool-page__noscript" role="alert">
           เครื่องมือนี้คำนวณบนเบราว์เซอร์ของคุณ จึงต้องเปิดใช้ JavaScript ก่อน — เนื้อหาวิธีใช้ สูตร และตัวอย่างด้านล่างยังอ่านได้ตามปกติ
@@ -238,6 +238,34 @@ const updatedText = updated.toLocaleDateString('th-TH', { year: 'numeric', month
     toggleSlug,
     writeList,
   } from '@/lib/user-tools';
+  import { createToolTracker, earlierToolResult, RESULT_EVENT, type ResultType } from '@/lib/analytics';
+
+  // Analytics: tool_view / tool_use / tool_result — ส่งเฉพาะชื่อเครื่องมือและชนิด ไม่ส่งค่าที่กรอก
+  const app = document.querySelector<HTMLElement>('[data-tool-app]');
+  if (app?.dataset['toolSlug'] && app.dataset['toolCategory']) {
+    const tracker = createToolTracker({ slug: app.dataset['toolSlug'], category: app.dataset['toolCategory'] });
+    tracker.view();
+    app.addEventListener('input', () => tracker.use('input'), { passive: true });
+    app.addEventListener(
+      'change',
+      (event) => tracker.use(event.target instanceof HTMLInputElement && event.target.type === 'file' ? 'file' : 'input'),
+      { passive: true },
+    );
+    app.addEventListener('drop', () => tracker.use('file'), { passive: true });
+    app.addEventListener(
+      'click',
+      (event) => {
+        if ((event.target as Element | null)?.closest('button, summary, [role="button"]')) tracker.use('click');
+      },
+      { passive: true },
+    );
+    document.addEventListener(RESULT_EVENT, (event) => {
+      const type = (event as CustomEvent<{ type: ResultType }>).detail?.type;
+      if (type) tracker.result(type);
+    });
+    const earlier = earlierToolResult();
+    if (earlier) tracker.result(earlier);
+  }
 
   const button = document.querySelector<HTMLButtonElement>('[data-fav-toggle]');
   const label = button?.querySelector<HTMLElement>('[data-fav-label]');
