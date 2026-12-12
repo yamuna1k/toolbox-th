@@ -21,16 +21,25 @@ export interface FormatOptions {
   minDigits?: number;
 }
 
+/**
+ * ตั้งแต่ 10^15 ขึ้นไป ตัวเลขแบบ double แม่นยำได้ราว 15 หลักเท่านั้น
+ * จึงแสดงเฉพาะ 15 หลักที่เชื่อถือได้และไม่แสดงทศนิยม (ไม่สร้างความแม่นยำปลอม เช่น "…211,000.00")
+ */
+export const PRECISE_LIMIT = 1e15;
+
 /** 1234567.891 → "1,234,567.89" */
 export function formatNumber(value: number, { maxDigits = 2, minDigits = 0 }: FormatOptions = {}): string {
   if (!Number.isFinite(value)) return '—';
+  if (Math.abs(value) >= PRECISE_LIMIT) {
+    return value.toLocaleString('en-US', { maximumSignificantDigits: 15 });
+  }
   return roundTo(value, maxDigits).toLocaleString('en-US', {
     minimumFractionDigits: minDigits,
     maximumFractionDigits: maxDigits,
   });
 }
 
-/** 1250 → "1,250.00 บาท" */
+/** 1250 → "1,250.00 บาท" (จำนวนมหาศาลเกิน 10^15 แสดงไม่มีสตางค์ — ดู PRECISE_LIMIT) */
 export function formatBaht(value: number): string {
   return `${formatNumber(value, { maxDigits: 2, minDigits: 2 })} บาท`;
 }

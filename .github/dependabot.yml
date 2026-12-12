@@ -7,6 +7,13 @@ updates:
       interval: weekly
       timezone: Asia/Bangkok
     open-pull-requests-limit: 5
+    ignore:
+      # @astrojs/check ยังไม่รองรับ TypeScript 7 (PR #4 ไม่ผ่าน CI) — ถอดบรรทัดนี้เมื่อรองรับแล้ว
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+      # ชนิดข้อมูลต้องตรงกับ Node 24 LTS ที่ใช้รันจริง (.nvmrc) — อัปเดต major พร้อมกับ .nvmrc
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
