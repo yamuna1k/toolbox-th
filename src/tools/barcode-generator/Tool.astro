@@ -1,0 +1,240 @@
+---
+import SelectField from '@/components/tool/SelectField.astro';
+import CodeOutput from '@/components/tool/CodeOutput.astro';
+import { MAX_CODE128_LENGTH } from './logic';
+---
+
+<div id="barcode-tool">
+  <form class="bc-form" novalidate data-bc-form>
+    <SelectField
+      id="bc-format"
+      name="format"
+      label="ชนิดบาร์โค้ด"
+      value="code128"
+      options={[
+        { value: 'code128', label: 'Code 128 — รหัสสินค้าภายใน, SKU, เลขพัสดุ' },
+        { value: 'ean13', label: 'EAN-13 — บาร์โค้ดสินค้าขายปลีก 13 หลัก' },
+      ]}
+    />
+    <div class="field">
+      <label class="field__label" for="bc-text" data-bc-label>ข้อความหรือรหัส</label>
+      <input
+        id="bc-text"
+        name="text"
+        class="input bc-text"
+        autocomplete="off"
+        spellcheck="false"
+        maxlength={MAX_CODE128_LENGTH}
+        value="SKU-00012345"
+        aria-describedby="bc-text-hint bc-text-error"
+      />
+      <p class="field__hint" id="bc-text-hint" data-bc-hint>ตัวอักษรอังกฤษ ตัวเลข และสัญลักษณ์บนแป้นพิมพ์</p>
+      <p class="field__error" id="bc-text-error" data-error-for="text"></p>
+    </div>
+
+    <details class="bc-more field--full">
+      <summary>ตั้งค่ารูปแบบ (ความสูง ขนาด สี)</summary>
+      <div class="bc-grid">
+        <SelectField
+          id="bc-height"
+          name="height"
+          label="ความสูงแท่ง"
+          value="60"
+          options={[
+            { value: '35', label: 'เตี้ย (ฉลากเล็ก)' },
+            { value: '60', label: 'มาตรฐาน' },
+            { value: '90', label: 'สูง' },
+          ]}
+        />
+        <SelectField
+          id="bc-scale"
+          name="scale"
+          label="ความละเอียด PNG"
+          value="3"
+          options={[
+            { value: '2', label: '2 px ต่อช่อง (เล็ก)' },
+            { value: '3', label: '3 px ต่อช่อง' },
+            { value: '4', label: '4 px ต่อช่อง (พิมพ์)' },
+            { value: '6', label: '6 px ต่อช่อง (พิมพ์ขนาดใหญ่)' },
+          ]}
+        />
+        <div class="field">
+          <label class="field__label" for="bc-fg">สีแท่ง</label>
+          <input id="bc-fg" name="fg" class="bc-color" type="color" value="#000000" />
+        </div>
+        <div class="field">
+          <label class="field__label" for="bc-bg">สีพื้น</label>
+          <input id="bc-bg" name="bg" class="bc-color" type="color" value="#ffffff" />
+        </div>
+        <label class="bc-check field--full"><input type="checkbox" name="showText" value="1" checked /> แสดงตัวเลข/ข้อความใต้บาร์โค้ด</label>
+      </div>
+    </details>
+
+    <div class="bc-actions field--full">
+      <button type="reset" class="btn btn--ghost">ล้างค่า</button>
+    </div>
+  </form>
+
+  <CodeOutput id="bc-output" title="บาร์โค้ดที่สร้าง" />
+</div>
+
+<style>
+  .bc-form {
+    display: grid;
+    gap: var(--space-4);
+  }
+  @media (min-width: 40rem) {
+    .bc-form {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    }
+  }
+  .bc-form .field--full {
+    grid-column: 1 / -1;
+  }
+  .bc-text {
+    font-family: var(--font-mono);
+  }
+  .bc-grid {
+    display: grid;
+    gap: var(--space-4);
+    margin-top: var(--space-3);
+  }
+  @media (min-width: 40rem) {
+    .bc-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .bc-grid .field--full {
+    grid-column: 1 / -1;
+  }
+  .bc-more summary {
+    min-height: 2.75rem;
+    display: flex;
+    align-items: center;
+    font-weight: 600;
+    color: var(--color-primary);
+    cursor: pointer;
+  }
+  .bc-check {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+    cursor: pointer;
+  }
+  .bc-check input {
+    width: 1.25rem;
+    height: 1.25rem;
+    accent-color: var(--color-primary);
+  }
+  .bc-color {
+    width: 100%;
+    max-width: 8rem;
+    height: 2.75rem;
+    padding: 2px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    cursor: pointer;
+  }
+</style>
+
+<script>
+  import { readValues } from '@/lib/tool-ui';
+  import { showFieldErrors } from '@/lib/file-ui';
+  import { mountCodeOutput } from '@/lib/code-render';
+  import { checkCodeColors, codeFileBase, HEX_COLOR } from '@/lib/code-image';
+  import { encodeBarcode, layoutBarcode, MAX_CODE128_LENGTH, type BarcodeFormat } from './logic';
+
+  const root = document.getElementById('barcode-tool');
+  const form = root?.querySelector<HTMLFormElement>('[data-bc-form]');
+  const outputRoot = root?.querySelector<HTMLElement>('[data-code-output]');
+  if (root && form && outputRoot) {
+    const formatSelect = form.querySelector<HTMLSelectElement>('#bc-format')!;
+    const textInput = form.querySelector<HTMLInputElement>('#bc-text')!;
+    const label = form.querySelector<HTMLElement>('[data-bc-label]')!;
+    const hint = form.querySelector<HTMLElement>('[data-bc-hint]')!;
+    let layoutWidth = 0;
+    const output = mountCodeOutput(outputRoot, () => layoutWidth * (Number(readValues(form)['scale']) || 3));
+    let timer = 0;
+    let lastFormat = formatSelect.value;
+
+    function syncFormat() {
+      const ean = formatSelect.value === 'ean13';
+      label.textContent = ean ? 'ตัวเลข 12 หรือ 13 หลัก' : 'ข้อความหรือรหัส';
+      hint.textContent = ean
+        ? 'กรอก 12 หลัก ระบบคำนวณหลักที่ 13 ให้ — สินค้าที่ขายจริงต้องใช้เลขที่ได้รับจาก GS1 Thailand'
+        : 'ตัวอักษรอังกฤษ ตัวเลข และสัญลักษณ์บนแป้นพิมพ์';
+      textInput.inputMode = ean ? 'numeric' : 'text';
+      textInput.maxLength = ean ? 17 : MAX_CODE128_LENGTH;
+      // เปลี่ยนชนิดแล้วใส่ตัวอย่างที่ถูกต้องให้ ถ้ายังเป็นตัวอย่างเดิม
+      if (formatSelect.value !== lastFormat) {
+        if (ean && textInput.value === 'SKU-00012345') textInput.value = '885000000000';
+        if (!ean && textInput.value === '885000000000') textInput.value = 'SKU-00012345';
+        lastFormat = formatSelect.value;
+      }
+    }
+
+    function update() {
+      const raw = readValues(form!);
+      const encoded = encodeBarcode(raw['format'] as BarcodeFormat, raw['text'] ?? '');
+      if (!encoded.ok) {
+        showFieldErrors(form!, { text: encoded.error }, false);
+        output.update(null, 'แก้ข้อมูลให้ถูกต้องเพื่อสร้างบาร์โค้ด');
+        return;
+      }
+      showFieldErrors(form!, {}, false);
+      const fg = HEX_COLOR.test(raw['fg'] ?? '') ? raw['fg']! : '#000000';
+      const bg = HEX_COLOR.test(raw['bg'] ?? '') ? raw['bg']! : '#ffffff';
+      const colors = checkCodeColors(fg, bg);
+      if (colors.error) {
+        output.update(null, colors.error);
+        return;
+      }
+      const layout = layoutBarcode(encoded.widths, {
+        barHeight: Number(raw['height']) || 60,
+        ...(raw['showText'] ? { text: encoded.text } : {}),
+      });
+      layoutWidth = layout.width;
+      const format = raw['format'] === 'ean13' ? 'EAN-13' : 'Code 128';
+      const info = [`${format}: ${encoded.text}`, `กว้าง ${layout.barsWidth} ช่อง (ไม่รวมขอบว่าง)`];
+      if (raw['format'] === 'ean13' && (raw['text'] ?? '').replace(/[\s-]/g, '').length === 12) {
+        info.push(`เติมเลขตรวจสอบหลักที่ 13 = ${encoded.text.at(-1)}`);
+      }
+      output.update({
+        drawing: {
+          width: layout.width,
+          height: layout.height,
+          path: layout.path,
+          fg,
+          bg,
+          title: `บาร์โค้ด ${format}: ${encoded.text}`,
+          ...(layout.label ? { label: layout.label } : {}),
+        },
+        info,
+        warning: colors.warning,
+        fileBase: codeFileBase('barcode', encoded.text),
+      });
+    }
+
+    form.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(update, 100);
+    });
+    form.addEventListener('change', () => {
+      syncFormat();
+      update();
+    });
+    form.addEventListener('submit', (event) => event.preventDefault());
+    form.addEventListener('reset', () =>
+      setTimeout(() => {
+        lastFormat = formatSelect.value;
+        syncFormat();
+        update();
+      }, 0),
+    );
+
+    syncFormat();
+    update();
+  }
+</script>

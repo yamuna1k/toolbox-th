@@ -8,7 +8,7 @@
 | ไม่มี Backend / Database | เครื่องมือทั้งหมดคำนวณและประมวลผลไฟล์ใน Browser (ไม่อัปโหลดไฟล์) | ค่าใช้จ่าย 0 บาท, ไม่เก็บข้อมูลผู้ใช้, ขยายรองรับผู้ชมจำนวนมากผ่าน CDN |
 | Registry-driven | เครื่องมือทุกตัวลงทะเบียนใน `src/tools/registry.ts` | หน้า, Sitemap, Search, Category, Structured Data สร้างจาก Registry — เพิ่มเครื่องมือไม่ต้องแก้ระบบ |
 | Logic แยกจาก UI | สูตรคำนวณเป็น Pure TypeScript function | ทดสอบด้วย Unit Test ได้ 100% โดยไม่ต้องเปิด Browser |
-| Dependency น้อยที่สุด | Runtime: `astro` + `pdf-lib` (MIT, โหลดแบบ dynamic import เฉพาะหน้า PDF) | ลดความเสี่ยงด้านความปลอดภัยและงานอัปเดต — รูปภาพใช้ Canvas ของ Browser ไม่มีไลบรารีเพิ่ม |
+| Dependency น้อยที่สุด | Runtime: `astro` + `pdf-lib` (MIT, dynamic import เฉพาะหน้า PDF) + `uqr` (MIT, เฉพาะหน้า QR) | ลดความเสี่ยงด้านความปลอดภัยและงานอัปเดต — รูปภาพใช้ Canvas ของ Browser ไม่มีไลบรารีเพิ่ม |
 | ไม่ใช้ Tailwind | CSS ธรรมดา + Design Tokens (CSS variables) | Component ไม่มาก, ไม่ต้องมี Build step เพิ่ม, Dark mode ทำง่ายด้วย variables |
 | ฟอนต์ระบบ | ไม่โหลด Web font | ไม่มี Request ภายนอก, ไม่มี Layout shift, ทุก OS มีฟอนต์ไทยในตัว |
 
@@ -102,6 +102,16 @@ public/
 | `lib/pdf.ts` | รวม PDF (`copyPages`) และบีบอัดเฉพาะรูปภาพ JPEG/Flate 8-bit RGB/Gray ที่ได้ไฟล์เล็กลง ≥10% — ข้อความ ฟอนต์ และเวกเตอร์ไม่ถูกแตะ |
 
 ข้อจำกัดที่ทราบ: ไม่มีปุ่ม "ดาวน์โหลดทั้งหมด" (zip), รูปใน PDF แบบ CMYK/มี Predictor/มี Mask ไม่ถูกบีบอัด, Safari ไม่รองรับการเข้ารหัส WebP, HEIC เปิดได้เฉพาะ Browser ที่รองรับ, บุ๊กมาร์กและลายเซ็นดิจิทัลหายหลังรวม/บีบอัด, PDF ที่มีรหัสผ่านต้องปลดก่อน
+
+### QR Code / บาร์โค้ด
+
+| ไฟล์ | หน้าที่ |
+| --- | --- |
+| `tools/qr-code-generator/logic.ts` | สร้างข้อมูล (ข้อความ, Wi-Fi, tel:, mailto:) + เข้ารหัสด้วย `uqr` + แปลงเป็น SVG path |
+| `tools/barcode-generator/logic.ts` | Code 128 (ชุด B/C อัตโนมัติ) และ EAN-13 เขียนเอง ไม่ใช้ไลบรารี |
+| `lib/code-image.ts` | ตรวจความต่างของสี (สแกนได้), ชื่อไฟล์ |
+| `lib/code-render.ts`, `components/tool/CodeOutput.astro` | ภาพตัวอย่าง SVG, ดาวน์โหลด PNG (สเกลจำนวนเต็มต่อช่อง ภาพคม) และ SVG |
+| `lib/__fixtures__/scan.ts` | **เทสต์เท่านั้น:** สแกนผลลัพธ์กลับด้วย ZXing เพื่อยืนยันว่าอ่านได้จริงและข้อมูลตรง |
 
 ## รายการโปรด / ใช้ล่าสุด
 

@@ -35,7 +35,8 @@ GitHub Actions ตรวจทุก Push/Pull Request และ Cloudflare Work
 
 ## Dependencies ที่ส่งถึงผู้ใช้
 
-`pdf-lib` 1.17.1 (MIT) และไลบรารีประกอบ (pako — MIT/Zlib, @pdf-lib/* — MIT, tslib — 0BSD) โหลดเฉพาะหน้าเครื่องมือ PDF
+`pdf-lib` 1.17.1 (MIT) และไลบรารีประกอบ (pako — MIT/Zlib, @pdf-lib/* — MIT, tslib — 0BSD) โหลดเฉพาะหน้าเครื่องมือ PDF และ `uqr` 0.1.3 (MIT) โหลดเฉพาะหน้าสร้าง QR Code
+`@zxing/library` (Apache-2.0) เป็น devDependency ใช้ในเทสต์เพื่อสแกน QR/บาร์โค้ดที่สร้างกลับ ไม่ถูกส่งไปกับหน้าเว็บ
 ข้อความสัญญาอนุญาตอยู่ที่ `public/third-party-licenses.txt` (ลิงก์จากหน้าเกี่ยวกับเรา) — เมื่ออัปเดตเวอร์ชันให้อัปเดตไฟล์นี้ด้วย
 
 ## ช่องโหว่ที่ทราบ

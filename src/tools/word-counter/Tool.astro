@@ -1,0 +1,225 @@
+---
+import { MAX_CHARS } from './logic';
+
+const stats = [
+  { key: 'words', label: 'คำ', main: true },
+  { key: 'characters', label: 'ตัวอักษร', note: 'รวมสระ วรรณยุกต์ และช่องว่าง', main: true },
+  { key: 'charactersNoSpaces', label: 'ตัวอักษร (ไม่รวมช่องว่าง)' },
+  { key: 'graphemes', label: 'ช่องตัวอักษรที่ตาเห็น', note: 'เช่น "ที่" นับเป็น 1' },
+  { key: 'lines', label: 'บรรทัด' },
+  { key: 'paragraphs', label: 'ย่อหน้า' },
+  { key: 'thaiWords', label: 'คำภาษาไทย' },
+  { key: 'utf8Bytes', label: 'ขนาดไฟล์ (UTF-8)' },
+];
+---
+
+<div class="wc" id="word-counter-tool" data-max={MAX_CHARS}>
+  <div class="field">
+    <label class="field__label" for="wc-text">ข้อความ</label>
+    <textarea
+      id="wc-text"
+      class="input wc__text"
+      rows="10"
+      maxlength={MAX_CHARS}
+      spellcheck="false"
+      aria-describedby="wc-hint"
+      placeholder="พิมพ์หรือวางข้อความที่นี่ ระบบนับให้ทันที"></textarea>
+    <p class="field__hint" id="wc-hint">นับบนเบราว์เซอร์ของคุณ ข้อความไม่ถูกส่งไปที่ใด (สูงสุด {MAX_CHARS.toLocaleString('th-TH')} ตัวอักษร)</p>
+  </div>
+
+  <div class="wc__actions">
+    <button type="button" class="btn btn--secondary" data-wc-clear>ล้างข้อความ</button>
+    <button type="button" class="btn btn--ghost" data-wc-copy>คัดลอกสถิติ</button>
+  </div>
+
+  <p class="alert alert--info" data-wc-note hidden></p>
+
+  <dl class="wc__stats" aria-label="สถิติของข้อความ">
+    {
+      stats.map((s) => (
+        <div class:list={['wc__stat', { 'wc__stat--main': s.main }]}>
+          <dt>{s.label}</dt>
+          <dd data-stat={s.key}>0</dd>
+          {s.note && <p class="wc__note">{s.note}</p>}
+        </div>
+      ))
+    }
+  </dl>
+  <p class="sr-only" role="status" aria-live="polite" data-wc-announce></p>
+
+  <section class="wc__top" aria-labelledby="wc-top-title" data-wc-top hidden>
+    <h2 id="wc-top-title" class="wc__top-title">คำที่พบบ่อย</h2>
+    <ol class="wc__top-list" data-wc-top-list></ol>
+  </section>
+</div>
+
+<style>
+  .wc__text {
+    min-height: 12rem;
+    resize: vertical;
+    line-height: 1.7;
+    font-size: var(--text-base);
+  }
+  .wc__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+  }
+  [data-wc-note] {
+    margin-top: var(--space-4);
+  }
+  .wc__stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    margin-top: var(--space-5);
+  }
+  @media (min-width: 40rem) {
+    .wc__stats {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .wc__stat {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+  .wc__stat--main {
+    background: var(--color-primary-soft);
+    border-color: color-mix(in srgb, var(--color-primary) 25%, transparent);
+  }
+  .wc__stat dt {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .wc__stat dd {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-xl);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .wc__stat--main dd {
+    font-size: var(--text-2xl);
+  }
+  .wc__note {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+  .wc__top {
+    margin-top: var(--space-6);
+  }
+  .wc__top[hidden] {
+    display: none;
+  }
+  .wc__top-title {
+    font-size: var(--text-lg);
+  }
+  .wc__top-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .wc__top-list :global(li) {
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    font-size: var(--text-sm);
+  }
+  .wc__top-list :global(.wc__count) {
+    margin-inline-start: var(--space-1);
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+</style>
+
+<script>
+  import { analyzeText, type TextStats } from './logic';
+  import { formatBytes } from '@/lib/files';
+
+  const root = document.getElementById('word-counter-tool');
+  const textarea = root?.querySelector<HTMLTextAreaElement>('#wc-text');
+  if (root && textarea) {
+    const note = root.querySelector<HTMLElement>('[data-wc-note]');
+    const announce = root.querySelector<HTMLElement>('[data-wc-announce]');
+    const top = root.querySelector<HTMLElement>('[data-wc-top]');
+    const topList = root.querySelector<HTMLElement>('[data-wc-top-list]');
+    const copyButton = root.querySelector<HTMLButtonElement>('[data-wc-copy]');
+    const number = new Intl.NumberFormat('th-TH');
+    let latest: TextStats | null = null;
+    let timer = 0;
+    let announceTimer = 0;
+
+    const format = (key: string, value: number) => (key === 'utf8Bytes' ? formatBytes(value) : number.format(value));
+
+    function render() {
+      const stats = analyzeText(textarea!.value);
+      latest = stats;
+      root!.querySelectorAll<HTMLElement>('[data-stat]').forEach((el) => {
+        const key = el.dataset['stat'] as keyof TextStats;
+        el.textContent = format(key, stats[key] as number);
+      });
+      if (note) {
+        note.hidden = !stats.approximateWords;
+        note.textContent = stats.approximateWords
+          ? 'เบราว์เซอร์นี้ตัดคำภาษาไทยไม่ได้ จำนวนคำนับตามช่องว่าง (ค่าประมาณ) ลองเปิดด้วย Chrome, Safari หรือ Firefox รุ่นใหม่'
+          : '';
+      }
+      if (top && topList) {
+        topList.replaceChildren(
+          ...stats.topWords.map((w) => {
+            const li = document.createElement('li');
+            const count = document.createElement('span');
+            count.className = 'wc__count';
+            count.textContent = `× ${number.format(w.count)}`;
+            li.append(w.word, count);
+            return li;
+          }),
+        );
+        top.hidden = stats.topWords.length === 0;
+      }
+      // ประกาศให้ Screen reader หลังหยุดพิมพ์ ไม่อ่านทุกตัวอักษร
+      clearTimeout(announceTimer);
+      announceTimer = window.setTimeout(() => {
+        if (announce) announce.textContent = `${number.format(stats.words)} คำ ${number.format(stats.characters)} ตัวอักษร`;
+      }, 1200);
+    }
+
+    function schedule() {
+      clearTimeout(timer);
+      // ข้อความยาวมาก รอให้หยุดพิมพ์ก่อนค่อยนับ ไม่ให้พิมพ์สะดุด
+      const delay = textarea!.value.length > 50_000 ? 300 : 60;
+      timer = window.setTimeout(render, delay);
+    }
+
+    textarea.addEventListener('input', schedule);
+    root.querySelector('[data-wc-clear]')?.addEventListener('click', () => {
+      textarea.value = '';
+      render();
+      textarea.focus();
+    });
+    copyButton?.addEventListener('click', async () => {
+      if (!latest) return;
+      const lines = Array.from(root.querySelectorAll<HTMLElement>('.wc__stat')).map(
+        (item) => `${item.querySelector('dt')?.textContent}: ${item.querySelector('dd')?.textContent}`,
+      );
+      const label = copyButton.dataset['label'] ?? copyButton.textContent ?? '';
+      copyButton.dataset['label'] = label;
+      try {
+        await navigator.clipboard.writeText(lines.join('\n'));
+        copyButton.textContent = 'คัดลอกแล้ว ✓';
+      } catch {
+        copyButton.textContent = 'คัดลอกไม่สำเร็จ';
+      }
+      setTimeout(() => (copyButton.textContent = label), 2000);
+    });
+
+    // ข้อความที่เบราว์เซอร์จำไว้เมื่อกดย้อนกลับ
+    if (textarea.value) render();
+  }
+</script>

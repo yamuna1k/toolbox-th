@@ -1,0 +1,253 @@
+---
+import SelectField from '@/components/tool/SelectField.astro';
+import CodeOutput from '@/components/tool/CodeOutput.astro';
+import { MAX_TEXT, PNG_SIZES } from './logic';
+
+const types = [
+  { value: 'text', label: 'ข้อความ / ลิงก์เว็บไซต์' },
+  { value: 'wifi', label: 'Wi-Fi (สแกนแล้วเชื่อมต่อ)' },
+  { value: 'phone', label: 'เบอร์โทรศัพท์' },
+  { value: 'email', label: 'อีเมล' },
+];
+const ecc = [
+  { value: 'L', label: 'L — ต่ำ (7%) จุดน้อยที่สุด' },
+  { value: 'M', label: 'M — มาตรฐาน (15%)' },
+  { value: 'Q', label: 'Q — สูง (25%)' },
+  { value: 'H', label: 'H — สูงสุด (30%) สำหรับพิมพ์ติดสินค้า' },
+];
+const sizes = PNG_SIZES.map((s) => ({ value: String(s), label: `${s} × ${s} px โดยประมาณ` }));
+---
+
+<div id="qr-tool">
+  <form class="qr-form" novalidate data-qr-form>
+    <SelectField id="qr-type" name="type" label="ชนิดของ QR Code" options={types} value="text" full />
+
+    <div class="qr-group field--full" data-qr-type="text">
+      <div class="field">
+        <label class="field__label" for="qr-text">ข้อความหรือลิงก์</label>
+        <textarea id="qr-text" name="text" class="input qr-text" rows="3" maxlength={MAX_TEXT} placeholder="https://" aria-describedby="qr-text-error"
+        ></textarea>
+        <p class="field__error" id="qr-text-error" data-error-for="text"></p>
+      </div>
+    </div>
+
+    <div class="qr-group qr-grid field--full" data-qr-type="wifi" hidden>
+      <div class="field">
+        <label class="field__label" for="qr-ssid">ชื่อ Wi-Fi (SSID)</label>
+        <input id="qr-ssid" name="ssid" class="input" autocomplete="off" maxlength="64" aria-describedby="qr-ssid-error" />
+        <p class="field__error" id="qr-ssid-error" data-error-for="ssid"></p>
+      </div>
+      <SelectField
+        id="qr-security"
+        name="security"
+        label="การเข้ารหัส"
+        value="WPA"
+        options={[
+          { value: 'WPA', label: 'WPA / WPA2 / WPA3 (ทั่วไป)' },
+          { value: 'WEP', label: 'WEP (เราเตอร์รุ่นเก่า)' },
+          { value: 'nopass', label: 'ไม่มีรหัสผ่าน' },
+        ]}
+      />
+      <div class="field" data-qr-password>
+        <label class="field__label" for="qr-password">รหัสผ่าน Wi-Fi</label>
+        <input id="qr-password" name="password" class="input" type="text" autocomplete="off" spellcheck="false" maxlength="63" aria-describedby="qr-password-error" />
+        <p class="field__error" id="qr-password-error" data-error-for="password"></p>
+      </div>
+      <label class="qr-check"><input type="checkbox" name="hidden" value="1" /> เครือข่ายซ่อนชื่อ (Hidden)</label>
+    </div>
+
+    <div class="qr-group field--full" data-qr-type="phone" hidden>
+      <div class="field">
+        <label class="field__label" for="qr-phone">เบอร์โทรศัพท์</label>
+        <input id="qr-phone" name="phone" class="input" type="tel" inputmode="tel" autocomplete="off" maxlength="25" placeholder="081-234-5678" aria-describedby="qr-phone-error" />
+        <p class="field__error" id="qr-phone-error" data-error-for="phone"></p>
+      </div>
+    </div>
+
+    <div class="qr-group qr-grid field--full" data-qr-type="email" hidden>
+      <div class="field">
+        <label class="field__label" for="qr-email">อีเมลผู้รับ</label>
+        <input id="qr-email" name="email" class="input" type="email" inputmode="email" autocomplete="off" maxlength="254" aria-describedby="qr-email-error" />
+        <p class="field__error" id="qr-email-error" data-error-for="email"></p>
+      </div>
+      <div class="field">
+        <label class="field__label" for="qr-subject">หัวเรื่อง (ไม่บังคับ)</label>
+        <input id="qr-subject" name="subject" class="input" maxlength="200" />
+      </div>
+      <div class="field field--full">
+        <label class="field__label" for="qr-body">ข้อความ (ไม่บังคับ)</label>
+        <textarea id="qr-body" name="body" class="input" rows="2" maxlength="500"></textarea>
+      </div>
+    </div>
+
+    <details class="qr-more field--full">
+      <summary>ตั้งค่ารูปแบบ (ระดับกู้ข้อมูล ขนาด สี)</summary>
+      <div class="qr-grid">
+        <SelectField id="qr-ecc" name="ecc" label="ระดับกู้ข้อมูลเมื่อภาพเสียหาย" options={ecc} value="M" />
+        <SelectField id="qr-size" name="size" label="ขนาดไฟล์ PNG" options={sizes} value="1024" />
+        <div class="field">
+          <label class="field__label" for="qr-fg">สีจุด</label>
+          <input id="qr-fg" name="fg" class="qr-color" type="color" value="#000000" />
+        </div>
+        <div class="field">
+          <label class="field__label" for="qr-bg">สีพื้น</label>
+          <input id="qr-bg" name="bg" class="qr-color" type="color" value="#ffffff" />
+        </div>
+      </div>
+    </details>
+
+    <div class="qr-actions field--full">
+      <button type="reset" class="btn btn--ghost">ล้างค่า</button>
+    </div>
+  </form>
+
+  <CodeOutput id="qr-output" title="QR Code ที่สร้าง" square />
+</div>
+
+<style>
+  .qr-form {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .qr-group[hidden] {
+    display: none;
+  }
+  .qr-grid {
+    display: grid;
+    gap: var(--space-4);
+  }
+  @media (min-width: 40rem) {
+    .qr-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .qr-grid .field--full {
+    grid-column: 1 / -1;
+  }
+  .qr-text {
+    resize: vertical;
+  }
+  .qr-check {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+    cursor: pointer;
+  }
+  .qr-check input {
+    width: 1.25rem;
+    height: 1.25rem;
+    accent-color: var(--color-primary);
+  }
+  .qr-more summary {
+    min-height: 2.75rem;
+    display: flex;
+    align-items: center;
+    font-weight: 600;
+    color: var(--color-primary);
+    cursor: pointer;
+  }
+  .qr-more > .qr-grid {
+    margin-top: var(--space-3);
+  }
+  .qr-color {
+    width: 100%;
+    max-width: 8rem;
+    height: 2.75rem;
+    padding: 2px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    cursor: pointer;
+  }
+</style>
+
+<script>
+  import { readValues } from '@/lib/tool-ui';
+  import { showFieldErrors } from '@/lib/file-ui';
+  import { mountCodeOutput } from '@/lib/code-render';
+  import { checkCodeColors, codeFileBase, HEX_COLOR } from '@/lib/code-image';
+  import { buildPayload, describeQr, encodeQr, qrPath, QUIET_ZONE, type Ecc } from './logic';
+
+  const root = document.getElementById('qr-tool');
+  const form = root?.querySelector<HTMLFormElement>('[data-qr-form]');
+  const outputRoot = root?.querySelector<HTMLElement>('[data-code-output]');
+  if (root && form && outputRoot) {
+    const typeSelect = form.querySelector<HTMLSelectElement>('#qr-type')!;
+    const securitySelect = form.querySelector<HTMLSelectElement>('#qr-security')!;
+    const passwordField = form.querySelector<HTMLElement>('[data-qr-password]')!;
+    const output = mountCodeOutput(outputRoot, () => Number(readValues(form)['size']) || 1024);
+    // ไม่แสดง Error ระหว่างพิมพ์ช่องที่ยังไม่เคยแตะ
+    const touched = new Set<string>();
+    let timer = 0;
+
+    function syncGroups() {
+      form!.querySelectorAll<HTMLElement>('[data-qr-type]').forEach((group) => {
+        group.hidden = group.dataset['qrType'] !== typeSelect.value;
+      });
+      passwordField.hidden = securitySelect.value === 'nopass';
+    }
+
+    function update() {
+      const raw = readValues(form!);
+      const built = buildPayload(raw);
+      if (!built.ok) {
+        const visible = Object.fromEntries(Object.entries(built.errors).filter(([name]) => touched.has(name)));
+        showFieldErrors(form!, visible, false);
+        output.update(null, 'กรอกข้อมูลให้ครบเพื่อสร้าง QR Code');
+        return;
+      }
+      showFieldErrors(form!, {}, false);
+      const fg = HEX_COLOR.test(raw['fg'] ?? '') ? raw['fg']! : '#000000';
+      const bg = HEX_COLOR.test(raw['bg'] ?? '') ? raw['bg']! : '#ffffff';
+      const colors = checkCodeColors(fg, bg);
+      if (colors.error) {
+        output.update(null, colors.error);
+        return;
+      }
+      const ecc = (['L', 'M', 'Q', 'H'].includes(raw['ecc'] ?? '') ? raw['ecc'] : 'M') as Ecc;
+      const encoded = encodeQr(built.payload, ecc);
+      if (!encoded.ok) {
+        output.update(null, encoded.error);
+        return;
+      }
+      const size = encoded.qr.size + QUIET_ZONE * 2;
+      output.update({
+        drawing: { width: size, height: size, path: qrPath(encoded.qr.modules), fg, bg, title: `QR Code: ${built.payload}` },
+        info: describeQr(encoded.qr, built.payload, ecc),
+        warning: [...built.notes, colors.warning].filter(Boolean).join(' ') || undefined,
+        fileBase: codeFileBase('qr', typeSelect.value === 'wifi' ? `wifi-${raw['ssid']}` : built.payload),
+      });
+    }
+
+    form.addEventListener('input', (event) => {
+      const name = (event.target as HTMLInputElement).name;
+      if (name) touched.add(name);
+      syncGroups();
+      clearTimeout(timer);
+      timer = window.setTimeout(update, 120);
+    });
+    form.addEventListener('change', () => {
+      syncGroups();
+      update();
+    });
+    form.addEventListener('focusout', (event) => {
+      const name = (event.target as HTMLInputElement).name;
+      if (name && (event.target as HTMLInputElement).value !== '') {
+        touched.add(name);
+        update();
+      }
+    });
+    form.addEventListener('submit', (event) => event.preventDefault());
+    form.addEventListener('reset', () => {
+      touched.clear();
+      setTimeout(() => {
+        syncGroups();
+        update();
+      }, 0);
+    });
+
+    syncGroups();
+    update();
+  }
+</script>

@@ -1,0 +1,334 @@
+---
+import { MAX_CHARS } from './logic';
+---
+
+<div class="td" id="text-diff-tool">
+  <form class="td__form" novalidate data-td-form>
+    <div class="td__inputs">
+      <div class="field">
+        <label class="field__label" for="td-old">ข้อความเดิม</label>
+        <textarea id="td-old" name="old" class="input td__text" rows="9" maxlength={MAX_CHARS} spellcheck="false"></textarea>
+      </div>
+      <div class="field">
+        <label class="field__label" for="td-new">ข้อความใหม่</label>
+        <textarea id="td-new" name="new" class="input td__text" rows="9" maxlength={MAX_CHARS} spellcheck="false"></textarea>
+      </div>
+    </div>
+
+    <fieldset class="td__options">
+      <legend class="sr-only">ตัวเลือกการเปรียบเทียบ</legend>
+      <label class="td__check"><input type="checkbox" name="ignoreWhitespace" /> ไม่สนช่องว่างที่ต่างกัน</label>
+      <label class="td__check"><input type="checkbox" name="ignoreCase" /> ไม่สนตัวพิมพ์เล็ก/ใหญ่ (A/a)</label>
+      <label class="td__check"><input type="checkbox" name="collapse" checked /> แสดงเฉพาะส่วนที่ต่าง</label>
+    </fieldset>
+
+    <p class="alert alert--error" data-td-error hidden tabindex="-1"></p>
+
+    <div class="td__actions">
+      <button type="submit" class="btn btn--primary">เปรียบเทียบ</button>
+      <button type="button" class="btn btn--secondary" data-td-swap>สลับฝั่ง</button>
+      <button type="reset" class="btn btn--ghost">ล้างทั้งหมด</button>
+    </div>
+  </form>
+
+  <section class="td__result" aria-labelledby="td-result-title" data-td-result hidden>
+    <h2 id="td-result-title" class="td__title">ผลการเปรียบเทียบ</h2>
+    <p class="td__summary" data-td-summary role="status"></p>
+    <p class="td__legend" aria-hidden="true"><span class="td__key td__key--del">− ลบออก</span><span class="td__key td__key--ins">+ เพิ่มเข้ามา</span></p>
+    <div class="td__lines" data-td-lines></div>
+  </section>
+</div>
+
+<style>
+  .td__inputs {
+    display: grid;
+    gap: var(--space-4);
+  }
+  @media (min-width: 48rem) {
+    .td__inputs {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .td__text {
+    min-height: 10rem;
+    resize: vertical;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    line-height: 1.6;
+  }
+  .td__options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-5);
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    border: 0;
+  }
+  .td__check {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+    cursor: pointer;
+  }
+  .td__check input {
+    width: 1.25rem;
+    height: 1.25rem;
+    accent-color: var(--color-primary);
+  }
+  [data-td-error] {
+    margin-top: var(--space-3);
+  }
+  .td__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+  }
+  .td__actions .btn--primary {
+    flex: 1 1 10rem;
+  }
+  @media (min-width: 40rem) {
+    .td__actions .btn--primary {
+      flex: 0 0 auto;
+      min-width: 10rem;
+    }
+  }
+  .td__result {
+    margin-top: var(--space-6);
+  }
+  .td__result[hidden] {
+    display: none;
+  }
+  .td__title {
+    font-size: var(--text-lg);
+  }
+  .td__summary {
+    margin-top: var(--space-1);
+    font-weight: 600;
+  }
+  .td__legend {
+    display: flex;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+    font-size: var(--text-xs);
+  }
+  .td__key {
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-sm);
+  }
+  .td__key--del,
+  .td__lines :global(.td__row--delete) {
+    background: color-mix(in srgb, var(--color-danger) 12%, var(--color-surface));
+  }
+  .td__key--ins,
+  .td__lines :global(.td__row--insert) {
+    background: color-mix(in srgb, var(--color-success) 12%, var(--color-surface));
+  }
+  .td__lines {
+    margin-top: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    line-height: 1.6;
+  }
+  .td__lines :global(.td__row) {
+    display: grid;
+    grid-template-columns: 2.75rem 2.75rem 1.25rem minmax(0, 1fr);
+    border-top: 1px solid var(--color-border);
+  }
+  .td__lines :global(.td__row:first-child) {
+    border-top: 0;
+  }
+  .td__lines :global(.td__no) {
+    padding: var(--space-1) var(--space-2) var(--space-1) 0;
+    text-align: end;
+    color: var(--color-text-subtle);
+    font-size: var(--text-xs);
+    user-select: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .td__lines :global(.td__sign) {
+    padding-block: var(--space-1);
+    font-weight: 700;
+    user-select: none;
+  }
+  .td__lines :global(.td__row--delete .td__sign) {
+    color: var(--color-danger);
+  }
+  .td__lines :global(.td__row--insert .td__sign) {
+    color: var(--color-success);
+  }
+  .td__lines :global(.td__code) {
+    padding: var(--space-1) var(--space-2) var(--space-1) 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+  }
+  .td__lines :global(.td__chg) {
+    border-radius: 2px;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .td__lines :global(.td__row--delete .td__chg) {
+    background: color-mix(in srgb, var(--color-danger) 28%, var(--color-surface));
+  }
+  .td__lines :global(.td__row--insert .td__chg) {
+    background: color-mix(in srgb, var(--color-success) 30%, var(--color-surface));
+  }
+  .td__lines :global(.td__skip) {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: var(--space-2);
+    border: 0;
+    border-top: 1px solid var(--color-border);
+    background: var(--color-bg);
+    color: var(--color-primary);
+    font: inherit;
+    font-family: var(--font-sans);
+    cursor: pointer;
+  }
+  .td__lines :global(.td__skip:first-child) {
+    border-top: 0;
+  }
+  .td__lines :global(.td__skip:hover) {
+    text-decoration: underline;
+  }
+  @media (max-width: 30rem) {
+    .td__lines :global(.td__row) {
+      grid-template-columns: 2.25rem 2.25rem 1rem minmax(0, 1fr);
+    }
+  }
+</style>
+
+<script>
+  import { checkInput, collapseUnchanged, diffText, type DiffLine, type DiffResult } from './logic';
+
+  const root = document.getElementById('text-diff-tool');
+  const form = root?.querySelector<HTMLFormElement>('[data-td-form]');
+  if (root && form) {
+    const oldInput = form.querySelector<HTMLTextAreaElement>('#td-old')!;
+    const newInput = form.querySelector<HTMLTextAreaElement>('#td-new')!;
+    const errorBox = form.querySelector<HTMLElement>('[data-td-error]')!;
+    const resultPanel = root.querySelector<HTMLElement>('[data-td-result]')!;
+    const summary = root.querySelector<HTMLElement>('[data-td-summary]')!;
+    const linesBox = root.querySelector<HTMLElement>('[data-td-lines]')!;
+    const number = new Intl.NumberFormat('th-TH');
+    let compared = false;
+    let timer = 0;
+
+    const checked = (name: string) => (form.elements.namedItem(name) as HTMLInputElement | null)?.checked ?? false;
+
+    function row(line: DiffLine): HTMLElement {
+      const el = document.createElement('div');
+      el.className = `td__row td__row--${line.type}`;
+      const oldNo = document.createElement('span');
+      oldNo.className = 'td__no';
+      oldNo.textContent = line.oldNo ? String(line.oldNo) : '';
+      const newNo = document.createElement('span');
+      newNo.className = 'td__no';
+      newNo.textContent = line.newNo ? String(line.newNo) : '';
+      const sign = document.createElement('span');
+      sign.className = 'td__sign';
+      sign.setAttribute('aria-hidden', 'true');
+      sign.textContent = line.type === 'delete' ? '−' : line.type === 'insert' ? '+' : '';
+      const code = document.createElement(line.type === 'delete' ? 'del' : line.type === 'insert' ? 'ins' : 'span');
+      code.className = 'td__code';
+      if (line.type !== 'equal') {
+        const label = document.createElement('span');
+        label.className = 'sr-only';
+        label.textContent = line.type === 'delete' ? `ลบบรรทัด ${line.oldNo}: ` : `เพิ่มบรรทัด ${line.newNo}: `;
+        code.append(label);
+      }
+      if (line.parts) {
+        for (const part of line.parts) {
+          if (part.changed) {
+            const mark = document.createElement('strong');
+            mark.className = 'td__chg';
+            mark.textContent = part.text;
+            code.append(mark);
+          } else {
+            code.append(part.text);
+          }
+        }
+      } else {
+        code.append(line.text === '' ? ' ' : line.text);
+      }
+      el.append(oldNo, newNo, sign, code);
+      return el;
+    }
+
+    function render(result: DiffResult) {
+      const items = checked('collapse') ? collapseUnchanged(result.lines, 2) : result.lines;
+      const fragment = document.createDocumentFragment();
+      for (const item of items) {
+        if (item.type === 'skip') {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'td__skip';
+          button.textContent = `แสดง ${number.format(item.count)} บรรทัดที่ไม่เปลี่ยนแปลง`;
+          button.addEventListener('click', () => {
+            const rows = result.lines.slice(item.from, item.from + item.count).map(row);
+            button.replaceWith(...rows);
+            rows[0]?.setAttribute('tabindex', '-1');
+            rows[0]?.focus();
+          });
+          fragment.append(button);
+        } else {
+          fragment.append(row(item));
+        }
+      }
+      linesBox.replaceChildren(fragment);
+      linesBox.hidden = result.identical;
+    }
+
+    function compare(focusError: boolean) {
+      const error = checkInput(oldInput.value, newInput.value);
+      errorBox.hidden = !error;
+      errorBox.textContent = error ?? '';
+      if (error) {
+        resultPanel.hidden = true;
+        if (focusError) errorBox.focus();
+        return;
+      }
+      const result = diffText(oldInput.value, newInput.value, {
+        ignoreCase: checked('ignoreCase'),
+        ignoreWhitespace: checked('ignoreWhitespace'),
+      });
+      summary.textContent = result.identical
+        ? `ข้อความเหมือนกันทุกบรรทัด (${number.format(result.unchanged)} บรรทัด)`
+        : `เพิ่ม ${number.format(result.added)} บรรทัด · ลบ ${number.format(result.removed)} บรรทัด · เหมือนเดิม ${number.format(result.unchanged)} บรรทัด` +
+          (result.approximate ? ' — ข้อความต่างกันมาก จึงแสดงช่วงที่ต่างทั้งก้อน' : '');
+      render(result);
+      resultPanel.hidden = false;
+    }
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      compared = true;
+      compare(true);
+    });
+    // หลังกดเปรียบเทียบครั้งแรก อัปเดตผลเองเมื่อแก้ข้อความหรือตัวเลือก
+    form.addEventListener('input', () => {
+      if (!compared) return;
+      clearTimeout(timer);
+      timer = window.setTimeout(() => compare(false), oldInput.value.length + newInput.value.length > 100_000 ? 400 : 150);
+    });
+    form.querySelector('[data-td-swap]')?.addEventListener('click', () => {
+      [oldInput.value, newInput.value] = [newInput.value, oldInput.value];
+      if (compared) compare(false);
+    });
+    form.addEventListener('reset', () => {
+      compared = false;
+      clearTimeout(timer);
+      resultPanel.hidden = true;
+      errorBox.hidden = true;
+      linesBox.replaceChildren();
+      setTimeout(() => oldInput.focus(), 0);
+    });
+  }
+</script>

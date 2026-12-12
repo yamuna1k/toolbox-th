@@ -85,7 +85,7 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: st
 }
 
 /** แสดง Error ของช่องตั้งค่า (รูปแบบเดียวกับ tool-ui.ts) */
-export function showFieldErrors(form: HTMLElement, errors: Record<string, string>) {
+export function showFieldErrors(form: HTMLElement, errors: Record<string, string>, focus = true) {
   form.querySelectorAll<HTMLElement>('[data-error-for]').forEach((slot) => (slot.textContent = ''));
   form.querySelectorAll('[aria-invalid="true"]').forEach((node) => node.removeAttribute('aria-invalid'));
   let first: HTMLElement | null = null;
@@ -98,7 +98,7 @@ export function showFieldErrors(form: HTMLElement, errors: Record<string, string
       first ??= field;
     }
   }
-  first?.focus();
+  if (focus) first?.focus();
 }
 
 /** แสดงค่าของช่อง range ข้าง ๆ (เช่น "คุณภาพ 75%") */

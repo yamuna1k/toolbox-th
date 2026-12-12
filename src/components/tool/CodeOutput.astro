@@ -1,0 +1,111 @@
+---
+/**
+ * กล่องแสดงผล QR Code / บาร์โค้ด: ภาพตัวอย่าง, รายละเอียด, คำเตือน, ปุ่มดาวน์โหลด PNG/SVG
+ * ใช้คู่กับ lib/code-render.ts
+ */
+interface Props {
+  id: string;
+  title: string;
+  /** ภาพตัวอย่างเป็นสี่เหลี่ยมจัตุรัส (QR) */
+  square?: boolean;
+}
+const { id, title, square = false } = Astro.props;
+---
+
+<section class:list={['code-out', { 'code-out--square': square }]} id={id} aria-labelledby={`${id}-title`} data-code-output>
+  <h2 class="sr-only" id={`${id}-title`}>{title}</h2>
+  <div class="code-out__preview" data-code-preview>
+    <p class="code-out__empty" data-code-empty>กรอกข้อมูลเพื่อดูตัวอย่าง</p>
+  </div>
+  <div class="code-out__side">
+    <ul class="code-out__info" data-code-info></ul>
+    <p class="code-out__warning" data-code-warning hidden></p>
+    <div class="code-out__actions">
+      <button type="button" class="btn btn--primary" data-download="png" disabled>ดาวน์โหลด PNG</button>
+      <button type="button" class="btn btn--secondary" data-download="svg" disabled>ดาวน์โหลด SVG</button>
+    </div>
+    <p class="code-out__hint">PNG ใช้ทั่วไป · SVG ขยายได้ไม่แตก เหมาะกับงานพิมพ์</p>
+    <p class="field__error" data-download-error></p>
+    <p class="sr-only" role="status" aria-live="polite" data-code-status></p>
+  </div>
+</section>
+
+<style>
+  .code-out {
+    display: grid;
+    gap: var(--space-5);
+    margin-top: var(--space-6);
+    padding: var(--space-5);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-2);
+  }
+  @media (min-width: 40rem) {
+    .code-out--square {
+      grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+  .code-out__preview {
+    display: grid;
+    place-items: center;
+    min-height: 8rem;
+    padding: var(--space-3);
+    border-radius: var(--radius-sm);
+    background: #fff;
+  }
+  .code-out--square .code-out__preview {
+    aspect-ratio: 1;
+    max-width: 15rem;
+    width: 100%;
+    margin-inline: auto;
+  }
+  .code-out__preview :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 14rem;
+  }
+  .code-out__preview[data-invalid] :global(svg) {
+    opacity: 0.25;
+  }
+  .code-out__empty {
+    color: #57606a;
+    font-size: var(--text-sm);
+    text-align: center;
+  }
+  .code-out__info {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .code-out__info :global(li + li) {
+    margin-top: var(--space-1);
+  }
+  .code-out__warning {
+    margin-top: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border-inline-start: 3px solid var(--color-warning, #b45309);
+    background: var(--color-surface);
+    font-size: var(--text-sm);
+  }
+  .code-out__warning[hidden] {
+    display: none;
+  }
+  .code-out__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+  }
+  .code-out__actions .btn {
+    flex: 1 1 9rem;
+  }
+  .code-out__hint {
+    margin-top: var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+</style>
