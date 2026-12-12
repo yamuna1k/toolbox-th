@@ -182,6 +182,21 @@ if (!existsSync(sitemapFile)) {
 }
 if (!existsSync(join(DIST, 'robots.txt'))) errors.push('ไม่มี robots.txt');
 
+// ตั้งค่า Google Search Console แล้วแต่แท็กไม่ขึ้น (รูปแบบผิด) → แจ้งชัด ๆ แทนการเงียบหาย
+const verification = (process.env.PUBLIC_GOOGLE_SITE_VERIFICATION ?? '').trim();
+if (verification) {
+  const home = readFileSync(join(DIST, 'index.html'), 'utf8');
+  const tag = home.match(/<meta name="google-site-verification" content="([^"]+)"/)?.[1];
+  if (!tag) {
+    errors.push(
+      'ตั้ง PUBLIC_GOOGLE_SITE_VERIFICATION แล้วแต่รูปแบบไม่ถูกต้อง จึงไม่ได้ใส่แท็กในหน้าเว็บ — ' +
+        'วางแท็ก <meta name="google-site-verification" content="..."> ทั้งแท็ก หรือเฉพาะค่า content',
+    );
+  } else {
+    console.log(`Google Search Console: ใส่แท็กยืนยันแล้ว (${tag.slice(0, 6)}…)`);
+  }
+}
+
 for (const required of ['index.html', '404.html']) {
   if (!existsSync(join(DIST, required))) errors.push(`ไม่มีไฟล์ ${required}`);
 }
